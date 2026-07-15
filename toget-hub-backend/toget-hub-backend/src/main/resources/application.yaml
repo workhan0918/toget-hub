@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: toget-hub-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://ep-curly-truth-aogw0pc1-pooler.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require}
+    username: ${DB_USERNAME:neondb_owner}
+    password: ${DB_PASSWORD:npg_CSK4uyrk8lBA}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
