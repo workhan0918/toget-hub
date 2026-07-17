@@ -27,6 +27,12 @@ public class User {
     @Column(nullable = false)
     private String name;
 
+    @Column(nullable = false)
+    private String nickname;
+
+    @Column(nullable = true)
+    private String phone;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -45,9 +51,11 @@ public class User {
         this.updatedAt = LocalDateTime.now();
     }
 
-    public User(String email, String encodedPassword, String name) {
+    public User(String email, String encodedPassword, String name, String nickname, String phone) {
         this.email = email;
         this.password = encodedPassword;
         this.name = name;
+        this.nickname = nickname;
+        this.phone = phone;
     }
 }

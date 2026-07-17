@@ -17,3 +17,9 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
+
+jwt:
+  secret: ${JWT_SECRET:change-this-to-a-long-random-string-at-least-32-bytes}
+  access-token-validity-ms: ${JWT_ACCESS_VALIDITY:900000}
+  refresh-token-validity-ms: ${JWT_REFRESH_VALIDITY:1209600000}
