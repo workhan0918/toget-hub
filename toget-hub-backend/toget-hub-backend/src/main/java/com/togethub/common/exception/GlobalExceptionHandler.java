@@ -16,7 +16,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleCustomException(CustomException e) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("message", e.getMessage());
-        body.put("status", e.getStatus());
+        body.put("status", e.getStatus().value());
         return ResponseEntity.status(e.getStatus()).body(body);
     }
 
