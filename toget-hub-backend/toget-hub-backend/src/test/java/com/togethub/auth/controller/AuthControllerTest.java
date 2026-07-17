@@ -7,6 +7,8 @@ import com.togethub.auth.dto.response.SignupResponse;
 import com.togethub.auth.jwt.JwtTokenProvider;
 import com.togethub.auth.service.AuthService;
 import com.togethub.common.config.SecurityConfig;
+import com.togethub.common.exception.CustomException;
+import com.togethub.common.exception.GlobalExceptionHandler;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -14,11 +16,14 @@ import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
+
+import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 
@@ -64,6 +69,21 @@ class AuthControllerTest {
     }
 
     @Test
+    @DisplayName("회원가입 실패 테스트 - 이메일 중복")
+    void signupTest_duplicateEmail() throws Exception {
+        //given
+        SignupRequest request = new SignupRequest("duplicate@email.com", "password123","한태우", "hanhan", "010-1234-5678");
+        Mockito.when(authService.signup(any(SignupRequest.class)))
+                .thenThrow(new CustomException(HttpStatus.CONFLICT, "이미 가입된 이메일 입니다."));
+        // when & then
+        mockMvc.perform(post("/api/v1/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(jsonPath("$.status").exists())
+                .andExpect(jsonPath("$.message").value("이미 가입된 이메일 입니다."));
+    }
+
+    @Test
     @DisplayName("로그인 테스트")
     void loginTest() throws Exception {
         // given
@@ -88,4 +108,6 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/v1/auth/logout"))
                 .andExpect(status().isNoContent());
     }
+
+
 }

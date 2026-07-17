@@ -42,7 +42,9 @@ public class User {
     // * Entity 가 DB에 Insert되기 전에 호출 됨
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now();
+        this.createdAt = now;
+        this.updatedAt = now;
     }
 
     // * @PreUpdate -> Entity가 DB에 Update되기 전에 호출됨 
