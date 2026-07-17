@@ -27,6 +27,12 @@ public class User {
     @Column(nullable = false)
     private String name;
 
+    @Column(nullable = false)
+    private String nickname;
+
+    @Column(nullable = true)
+    private String phone;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -36,7 +42,9 @@ public class User {
     // * Entity 가 DB에 Insert되기 전에 호출 됨
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now();
+        this.createdAt = now;
+        this.updatedAt = now;
     }
 
     // * @PreUpdate -> Entity가 DB에 Update되기 전에 호출됨 
@@ -45,9 +53,11 @@ public class User {
         this.updatedAt = LocalDateTime.now();
     }
 
-    public User(String email, String encodedPassword, String name) {
+    public User(String email, String encodedPassword, String name, String nickname, String phone) {
         this.email = email;
         this.password = encodedPassword;
         this.name = name;
+        this.nickname = nickname;
+        this.phone = phone;
     }
 }
