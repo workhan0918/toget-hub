@@ -1,7 +1,7 @@
 package com.togethub.invite.domain;
 
 import com.togethub.auth.domain.User;
-import com.togethub.workspace.domain.Workspace;
+import com.togethub.workspaces.domain.Workspaces;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -49,7 +49,7 @@ public class WorkspaceInvite {
         this.createdAt = LocalDateTime.now();
     }
 
-    public WorkspaceInvite(Workspaces workspace, String email, String token, User invitedBy, LocalDateTime expiresAt) {
+    public WorkspaceInvite(Workspaces workspaces, String email, String token, User invitedBy, LocalDateTime expiresAt) {
         this.workspaces = workspaces;
         this.email = email;
         this.token = token;
