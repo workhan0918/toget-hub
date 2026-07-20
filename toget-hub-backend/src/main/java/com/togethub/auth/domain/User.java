@@ -21,16 +21,16 @@ public class User {
     private String email;
 
     // BCrypt로 암호화(해쉬)된 값만 저장, 本 비밀번호 절대 여기 넣지 말것
-    @Column(nullable = false)
+    @Column(name = "password_hash", nullable = false)
     private String password;
 
     @Column(nullable = false)
     private String name;
 
-    @Column(nullable = false)
+    @Column(name = "nick_name")
     private String nickname;
 
-    @Column(nullable = true)
+    @Column(nullable = false)
     private String phone;
 
     @Column(nullable = false, updatable = false)
