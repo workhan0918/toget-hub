@@ -1,7 +1,7 @@
-package com.togethub.auth.repository;
+package com.togethub.comment.repository;
 
 
-import com.togethub.auth.domain.Comment;
+import com.togethub.comment.domain.Comment;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

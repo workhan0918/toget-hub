@@ -1,9 +1,9 @@
-package com.togethub.auth.controller;
+package com.togethub.comment.controller;
 
 
-import com.togethub.auth.dto.request.CommentRequest;
-import com.togethub.auth.dto.response.CommentResponse;
-import com.togethub.auth.service.CommentService;
+import com.togethub.comment.dto.request.CommentRequest;
+import com.togethub.comment.dto.response.CommentResponse;
+import com.togethub.comment.service.CommentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

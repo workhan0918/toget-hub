@@ -1,6 +1,6 @@
-package com.togethub.auth.dto.response;
+package com.togethub.comment.dto.response;
 
-import com.togethub.auth.domain.Comment;
+import com.togethub.comment.domain.Comment;
 import java.time.LocalDateTime;
 
 public record CommentResponse(

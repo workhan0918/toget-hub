@@ -1,9 +1,9 @@
-package com.togethub.auth.service;
+package com.togethub.comment.service;
 
-import com.togethub.auth.domain.Comment;
-import com.togethub.auth.dto.request.CommentRequest;
-import com.togethub.auth.dto.response.CommentResponse;
-import com.togethub.auth.repository.CommentRepository;
+import com.togethub.comment.domain.Comment;
+import com.togethub.comment.dto.request.CommentRequest;
+import com.togethub.comment.dto.response.CommentResponse;
+import com.togethub.comment.repository.CommentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,9 +18,8 @@ public class CommentService {
 
     private final CommentRepository commentRepository;
 
-    /**
-     * 댓글 및 대댓글 생성
-     */
+//    댓글 및 대댓글 생성
+
     @Transactional
     public CommentResponse createComment(CommentRequest request, Long userId) {
         Comment comment = Comment.builder()
@@ -42,10 +41,9 @@ public class CommentService {
                 .map(CommentResponse::new)
                 .collect(Collectors.toList());
     }
+//
+//  댓글 수정 (본인 확인 포함)
 
-    /**
-     * 댓글 수정 (본인 확인 포함)
-     */
     @Transactional
     public CommentResponse updateComment(Long commentId, CommentRequest request, Long userId) {
         Comment comment = commentRepository.findById(commentId)
@@ -61,9 +59,9 @@ public class CommentService {
         return new CommentResponse(comment);
     }
 
-    /**
-     * 댓글 삭제 - 소프트 딜리트 (본인 확인 포함)
-     */
+
+//   댓글 삭제 - 소프트 딜리트 (본인 확인 포함)
+
     @Transactional
     public void deleteComment(Long commentId, Long userId) {
         Comment comment = commentRepository.findById(commentId)

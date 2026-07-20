@@ -1,4 +1,4 @@
-package com.togethub.auth.dto.request;
+package com.togethub.comment.dto.request;
 
 public record CommentRequest(
         Long taskId,
