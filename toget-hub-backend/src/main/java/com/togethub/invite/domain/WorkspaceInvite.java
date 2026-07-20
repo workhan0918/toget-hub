@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 @Table(name = "workspace_invites")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class WorkspaceInvite {
+public class WorkSpaceInvite {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -49,7 +49,7 @@ public class WorkspaceInvite {
         this.createdAt = LocalDateTime.now();
     }
 
-    public WorkspaceInvite(Workspaces workspaces, String email, String token, User invitedBy, LocalDateTime expiresAt) {
+    public WorkSpaceInvite(Workspaces workspaces, String email, String token, User invitedBy, LocalDateTime expiresAt) {
         this.workspaces = workspaces;
         this.email = email;
         this.token = token;
