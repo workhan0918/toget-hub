@@ -1,6 +1,5 @@
 package com.togethub.comment.domain;
 
-import com.togethub.auth.domain.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -9,7 +8,6 @@ import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
-import org.springframework.scheduling.config.Task;
 
 import java.time.LocalDateTime;
 
@@ -24,20 +22,14 @@ public class Comment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // 실제 Task 엔티티와의 연관 관계 매핑 (FK: task_id)
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "task_id", nullable = false)
-    private Task task;
+    @Column(name = "task_id", nullable = false)
+    private Long taskId;
 
-    // 실제 User 엔티티와의 연관 관계 매핑 (FK: user_id)
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
 
-    // 대댓글 구조를 위한 셀프 참조 (FK: parent_id)
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "parent_id")
-    private Comment parent;
+    @Column(name = "parent_id")
+    private Long parentId;
 
     @Column(columnDefinition = "TEXT", nullable = false)
     private String content;
@@ -54,10 +46,10 @@ public class Comment {
     private LocalDateTime updatedAt;
 
     @Builder
-    public Comment(Task task, User user, Comment parent, String content) {
-        this.task = task;
-        this.user = user;
-        this.parent = parent;
+    public Comment(Long taskId, Long userId, Long parentId, String content) {
+        this.taskId = taskId;
+        this.userId = userId;
+        this.parentId = parentId;
         this.content = content;
         this.isDeleted = false;
     }
