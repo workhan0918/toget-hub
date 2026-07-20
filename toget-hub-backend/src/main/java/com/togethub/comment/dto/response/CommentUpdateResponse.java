@@ -1,0 +1,11 @@
+package com.togethub.comment.dto.response;
+
+import com.togethub.comment.domain.Comment;
+import java.time.LocalDateTime;
+
+public record CommentUpdateResponse(
+        Long id,
+        String content,
+        LocalDateTime updatedAt
+) {
+}
