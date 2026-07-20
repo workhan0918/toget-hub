@@ -1,5 +1,6 @@
 package com.togethub.project.domain;
 
+import com.togethub.auth.domain.User;
 import com.togethub.workspaces.domain.Workspaces;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -25,21 +26,35 @@ public class Project {
     @Column(nullable = false)
     private String name;
 
-    @Column
+    @Column(columnDefinition = "TEXT")
     private String description;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id", nullable = false)
+    private User owner;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(nullable = false)
+    private LocalDateTime updatedAt;
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
+        this.updatedAt = this.createdAt;
     }
 
-    public Project(Workspaces workspaces, String name, String description) {
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    public Project(Workspaces workspaces, String name, String description, User owner) {
         this.workspaces = workspaces;
         this.name = name;
         this.description = description;
+        this.owner = owner;
     }
 
     public void rename(String name) {
