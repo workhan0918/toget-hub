@@ -23,37 +23,31 @@ public class WorkspaceInvite {
     @JoinColumn(name = "workspace_id", nullable = false)
     private Workspaces workspaces;
 
-    @Column(nullable = false)
-    private String email;
+    @Column(name = "invited_email", nullable = false)
+    private String invitedEmail;
 
-    // 초대 링크에 들어갈 랜덤 토큰. UUID 정도의 길이를 가정
     @Column(nullable = false, unique = true)
     private String token;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "invited_by", nullable = false)
-    private User invitedBy;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private InviteStatus status;
 
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
     @Column(nullable = false)
     private LocalDateTime expiresAt;
+
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt;
 
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
     }
 
-    public WorkspaceInvite(Workspaces workspaces, String email, String token, User invitedBy, LocalDateTime expiresAt) {
+    public WorkspaceInvite(Workspaces workspaces, String invitedEmail, String token, LocalDateTime expiresAt) {
         this.workspaces = workspaces;
-        this.email = email;
+        this.invitedEmail = invitedEmail;
         this.token = token;
-        this.invitedBy = invitedBy;
         this.status = InviteStatus.PENDING;
         this.expiresAt = expiresAt;
     }
