@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/comments")
+@RequestMapping("/api/v1/projects/{projectId}/tasks/{taskId}/comments")
 @RequiredArgsConstructor
 public class CommentController {
 
@@ -27,15 +27,8 @@ public class CommentController {
         return ResponseEntity.ok(response);
     }
 
-    // 특정 태스크의 댓글 조회
-    @GetMapping("/task/{taskId}")
-    public ResponseEntity<List<CommentResponse>> getComments(@PathVariable Long taskId) {
-        List<CommentResponse> responses = commentService.getCommentsByTask(taskId);
-        return ResponseEntity.ok(responses);
-    }
-
     // 댓글 수정
-    @PutMapping("/{commentId}")
+    @PutMapping("/api/v1/projects/{projectId}/tasks/{taskId}/comments/{commentId}")
     public ResponseEntity<CommentResponse> updateComment(
             @PathVariable Long commentId,
             @RequestBody CommentRequest request,
@@ -46,7 +39,7 @@ public class CommentController {
     }
 
     // 댓글 삭제
-    @DeleteMapping("/{commentId}")
+    @DeleteMapping("/api/v1/projects/{projectId}/tasks/{taskId}/comments/{commentId}")
     public ResponseEntity<Void> deleteComment(
             @PathVariable Long commentId,
             @RequestAttribute Long userId
