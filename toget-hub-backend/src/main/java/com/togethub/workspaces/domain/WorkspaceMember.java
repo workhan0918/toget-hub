@@ -16,14 +16,14 @@ import java.time.LocalDateTime;
 )
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class WorkspaceMembers {
+public class WorkspaceMember {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "workspace_id", nullable = false)
-    private Workspaces workspaces;
+    private Workspace workspace;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
@@ -41,8 +41,8 @@ public class WorkspaceMembers {
         this.joinedAt = LocalDateTime.now();
     }
 
-    public WorkspaceMembers(Workspaces workspaces, User user, MemberRole role) {
-        this.workspaces = workspaces;
+    public WorkspaceMember(Workspace workspace, User user, MemberRole role) {
+        this.workspace = workspace;
         this.user = user;
         this.role = role;
     }
