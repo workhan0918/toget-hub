@@ -1,6 +1,6 @@
 package com.togethub.project.domain;
 
-import com.togethub.workspaces.domain.Workspaces;
+import com.togethub.workspaces.domain.Workspace;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -20,7 +20,7 @@ public class Project {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "workspace_id", nullable = false)
-    private Workspaces workspaces;
+    private Workspace workspace;
 
     @Column(nullable = false)
     private String name;
@@ -36,8 +36,8 @@ public class Project {
         this.createdAt = LocalDateTime.now();
     }
 
-    public Project(Workspaces workspaces, String name, String description) {
-        this.workspaces = workspaces;
+    public Project(Workspace workspace, String name, String description) {
+        this.workspace = workspace;
         this.name = name;
         this.description = description;
     }

@@ -1,7 +1,7 @@
 package com.togethub.invite.domain;
 
 import com.togethub.auth.domain.User;
-import com.togethub.workspaces.domain.Workspaces;
+import com.togethub.workspaces.domain.Workspace;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -21,7 +21,7 @@ public class WorkspaceInvite {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "workspace_id", nullable = false)
-    private Workspaces workspaces;
+    private Workspace workspace;
 
     @Column(nullable = false)
     private String email;
@@ -49,8 +49,8 @@ public class WorkspaceInvite {
         this.createdAt = LocalDateTime.now();
     }
 
-    public WorkspaceInvite(Workspaces workspaces, String email, String token, User invitedBy, LocalDateTime expiresAt) {
-        this.workspaces = workspaces;
+    public WorkspaceInvite(Workspace workspace, String email, String token, User invitedBy, LocalDateTime expiresAt) {
+        this.workspace = workspace;
         this.email = email;
         this.token = token;
         this.invitedBy = invitedBy;

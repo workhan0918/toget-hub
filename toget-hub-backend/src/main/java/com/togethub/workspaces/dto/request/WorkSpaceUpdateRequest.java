@@ -1,4 +1,9 @@
 package com.togethub.workspaces.dto.request;
 
-public record WorkSpaceUpdateRequest() {
+import jakarta.validation.constraints.NotBlank;
+
+public record WorkSpaceUpdateRequest(
+        @NotBlank String name,
+        String description
+) {
 }
