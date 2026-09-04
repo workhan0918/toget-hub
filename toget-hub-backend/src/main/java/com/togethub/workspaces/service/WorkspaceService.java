@@ -4,6 +4,7 @@ import com.togethub.auth.domain.User;
 import com.togethub.auth.repository.UserRepository;
 import com.togethub.common.domain.MemberRole;
 import com.togethub.common.exception.CustomException;
+import com.togethub.project.repository.ProjectRepository;
 import com.togethub.workspaces.domain.Workspace;
 import com.togethub.workspaces.domain.WorkspaceMember;
 import com.togethub.workspaces.dto.request.WorkSpaceUpdateRequest;
