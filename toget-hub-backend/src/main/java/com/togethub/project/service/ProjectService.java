@@ -15,7 +15,7 @@ import com.togethub.task.domain.Status;
 import com.togethub.task.domain.Task;
 import com.togethub.task.repository.StatusRepository;
 import com.togethub.task.repository.TaskRepository;
-import com.togethub.workspaces.domain.Workspace;
+import com.togethub.workspaces.domain.Workspaces;
 import com.togethub.workspaces.repository.WorkspaceMemberRepository;
 import com.togethub.workspaces.repository.WorkspaceRepository;
 import lombok.RequiredArgsConstructor;
@@ -46,7 +46,7 @@ public class ProjectService {
 
     @Transactional
     public ProjectResponse create(Long workspaceId, String requesterEmail, ProjectCreateRequest request) {
-        Workspace workspace = workspaceRepository.findById(workspaceId)
+        Workspaces workspace = workspaceRepository.findById(workspaceId)
                 .orElseThrow( () -> new CustomException(HttpStatus.NOT_FOUND, "워크스페이스를 찾을 수 없습니다."));
 
         User requester = getUserByEmail(requesterEmail);
