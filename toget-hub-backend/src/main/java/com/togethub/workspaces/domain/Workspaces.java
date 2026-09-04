@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 @Table(name = "workspaces")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Workspace {
+public class Workspaces {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -45,7 +45,7 @@ public class Workspace {
         this.updatedAt = LocalDateTime.now();
     }
 
-    public Workspace(String name, String description, User owner) {
+    public Workspaces(String name, String description, User owner) {
         this.name = name;
         this.description = description;
         this.owner = owner;
