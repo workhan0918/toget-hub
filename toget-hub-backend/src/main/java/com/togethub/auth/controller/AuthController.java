@@ -23,6 +23,7 @@ public class AuthController {
 
     private final AuthService authService;
 
+    // A-01
     @PostMapping("/signup")
     public ResponseEntity<SignupResponse> signup(
             @Valid @RequestBody SignupRequest request
@@ -30,6 +31,7 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.signup(request));
     }
 
+    // A-02
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(
             @Valid @RequestBody LoginRequest request
@@ -37,11 +39,13 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(request));
     }
 
+    // A-03
     @PostMapping("/logout")
     public ResponseEntity<Void> logout() {
         return ResponseEntity.noContent().build();
     }
 
+    // A-04
     @PostMapping("/refresh")
     public ResponseEntity<RefreshResponse> refresh(
             @RequestBody RefreshRequest request

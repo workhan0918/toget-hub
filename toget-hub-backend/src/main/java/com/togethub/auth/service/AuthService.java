@@ -24,6 +24,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
 
+    // AUTH-01
     @Transactional
     public SignupResponse signup(SignupRequest request) {
         if (userRepository.existsByEmail(request.email())) {
@@ -48,6 +49,7 @@ public class AuthService {
         );
     }
 
+    // AUTH-02
     public LoginResponse login(LoginRequest request) {
         User user = userRepository.findByEmail(request.email())
                 .orElseThrow(() -> new CustomException(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다."));
@@ -62,6 +64,7 @@ public class AuthService {
         return new LoginResponse(accessToken, refreshToken);
     }
 
+    // AUTH-04
     public RefreshResponse refresh(RefreshRequest request) {
         if (!jwtTokenProvider.validateToken(request.refreshToken())) {
             throw new CustomException(HttpStatus.UNAUTHORIZED, "리프레시 토큰이 유효하지 않습니다.");
