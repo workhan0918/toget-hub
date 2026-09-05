@@ -12,6 +12,7 @@ import com.togethub.workspaces.dto.request.WorkspaceCreateRequest;
 import com.togethub.workspaces.dto.response.WorkspaceDetailResponse;
 import com.togethub.workspaces.dto.response.WorkspaceMemberResponse;
 import com.togethub.workspaces.dto.response.WorkspaceResponse;
+import com.togethub.workspaces.dto.response.WorkspaceUpdateResponse;
 import com.togethub.workspaces.repository.WorkspaceMemberRepository;
 import com.togethub.workspaces.repository.WorkspaceRepository;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +31,7 @@ public class WorkspaceService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
 
-    // CREATE
+    // WORK-01
     @Transactional
     public WorkspaceResponse create(String requesterEmail, WorkspaceCreateRequest request) {
         User owner = getUserByEmail(requesterEmail);
@@ -45,7 +46,7 @@ public class WorkspaceService {
         return WorkspaceResponse.from(saved);
     }
 
-    // READ - 로그인 사용자가 속한 워크스페이스 목록
+    // WORK-02 - 로그인 사용자가 속한 워크스페이스 목록 조회
     @Transactional(readOnly = true)
     public List<WorkspaceResponse> getMyWorkspaces(String requesterEmail) {
         User requester = getUserByEmail(requesterEmail);
@@ -57,7 +58,7 @@ public class WorkspaceService {
                 .toList();
     }
 
-    // READ - 워크스페이스 기본 정보와 멤버 목록
+    // WORK-02 - 워크스페이스 기본 정보와 멤버 목록 조회
     @Transactional(readOnly = true)
     public WorkspaceDetailResponse getDetail(Long workspaceId, String requesterEmail) {
         Workspaces workspaces = getWorkspace(workspaceId);
@@ -73,17 +74,17 @@ public class WorkspaceService {
         return new WorkspaceDetailResponse(WorkspaceResponse.from(workspaces), members);
     }
 
-    // UPDATE 수정
+    // WORK-02 수정
     @Transactional
-    public WorkspaceResponse update(Long workspaceId, String requesterEmail, WorkSpaceUpdateRequest request) {
+    public WorkspaceUpdateResponse update(Long workspaceId, String requesterEmail, WorkSpaceUpdateRequest request) {
         Workspaces workspaces = getWorkspace(workspaceId);
         requireOwner(workspaces, requesterEmail);
 
         workspaces.update(request.name(), request.description());
-        return WorkspaceResponse.from(workspaces);
+        return WorkspaceUpdateResponse.from(workspaces);
     }
 
-    // DELETE 삭제
+    // WORK-03 삭제
     @Transactional
     public void delete(Long workSpaceId, String requesterEmail) {
         Workspaces workspaces = getWorkspace(workSpaceId);
