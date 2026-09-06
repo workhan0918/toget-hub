@@ -1,6 +1,6 @@
 package com.togethub.workspaces.dto.response;
 
-import com.togethub.workspaces.domain.Workspace;
+import com.togethub.workspaces.domain.Workspaces;
 
 import java.time.LocalDateTime;
 
@@ -15,15 +15,15 @@ public record WorkspaceResponse(
 ) {
 
     // DTO 변환
-    public static WorkspaceResponse from(Workspace workspace) {
+    public static WorkspaceResponse from(Workspaces workspaces) {
         return new WorkspaceResponse(
-                workspace.getId(),
-                workspace.getName(),
-                workspace.getDescription(),
-                workspace.getOwner().getId(),
-                workspace.getOwner().getName(),
-                workspace.getCreatedAt(),
-                workspace.getUpdatedAt()
+                workspaces.getId(),
+                workspaces.getName(),
+                workspaces.getDescription(),
+                workspaces.getOwner().getId(),
+                workspaces.getOwner().getName(),
+                workspaces.getCreatedAt(),
+                workspaces.getUpdatedAt()
         );
     }
 }
