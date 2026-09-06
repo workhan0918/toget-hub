@@ -58,7 +58,7 @@ public class WorkspaceService {
                 .toList();
     }
 
-    // WORK-02 - 워크스페이스 기본 정보와 멤버 목록 조회
+    // WORK-03 - 워크스페이스 기본 정보와 멤버 목록 조회
     @Transactional(readOnly = true)
     public WorkspaceDetailResponse getDetail(Long workspaceId, String requesterEmail) {
         Workspaces workspaces = getWorkspace(workspaceId);
@@ -74,7 +74,7 @@ public class WorkspaceService {
         return new WorkspaceDetailResponse(WorkspaceResponse.from(workspaces), members);
     }
 
-    // WORK-02 수정
+    // WORK-04 수정
     @Transactional
     public WorkspaceUpdateResponse update(Long workspaceId, String requesterEmail, WorkSpaceUpdateRequest request) {
         Workspaces workspaces = getWorkspace(workspaceId);
@@ -84,7 +84,7 @@ public class WorkspaceService {
         return WorkspaceUpdateResponse.from(workspaces);
     }
 
-    // WORK-03 삭제
+    // WORK-05 삭제
     @Transactional
     public void delete(Long workSpaceId, String requesterEmail) {
         Workspaces workspaces = getWorkspace(workSpaceId);
