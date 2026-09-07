@@ -40,7 +40,7 @@ public class ProjectCotnroller {
         return ResponseEntity.ok(projectService.getDetail(projectId));
     }
 
-    @PatchMapping("/api/v1/projects/{projectId")
+    @PatchMapping("/api/v1/projects/{projectId}")
     public ResponseEntity<ProjectResponse> update(
             @PathVariable Long projectId,
             @Valid @RequestBody ProjectUpdateRequest request,
