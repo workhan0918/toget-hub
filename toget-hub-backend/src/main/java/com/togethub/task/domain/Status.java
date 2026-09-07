@@ -1,5 +1,6 @@
 package com.togethub.task.domain;
 
+import com.togethub.common.domain.BaseTimeEntity;
 import com.togethub.project.domain.Project;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -12,7 +13,7 @@ import java.time.LocalDateTime;
 @Table(name = "statuses")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Status {
+public class Status extends BaseTimeEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -33,23 +34,6 @@ public class Status {
 
     @Column(nullable = false)
     private int position;
-
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @Column(nullable = false)
-    private LocalDateTime updatedAt;
-
-    @PrePersist
-    protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
-        this.updatedAt = this.createdAt;
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        this.updatedAt = LocalDateTime.now();
-    }
 
     public Status(Project project, String name, String colorCode, boolean systemDefault, int position) {
         this.project = project;

@@ -1,5 +1,6 @@
 package com.togethub.task.domain;
 
+import com.togethub.common.domain.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -11,7 +12,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor
 @Builder
-public class Task {
+public class Task extends BaseTimeEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -36,24 +37,6 @@ public class Task {
 
     private LocalDateTime dueDate; // 마감 기한
 
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt; // 생성 일시
-
-    @Column(nullable = false)
-    private LocalDateTime updatedAt; // 수정 일시
-
-    @PrePersist
-    protected void onCreate() {
-        LocalDateTime now = LocalDateTime.now();
-        this.createdAt = now;
-        this.updatedAt = now;
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        this.updatedAt = LocalDateTime.now();
-    }
-
     // 태스크 수정 메서드 (더티 체킹 활용)
     public void update(String title, String description, Long assigneeId, Long statusId, LocalDateTime dueDate) {
         this.title = title;
@@ -61,5 +44,10 @@ public class Task {
         this.assigneeId = assigneeId;
         this.statusId = statusId;
         this.dueDate = dueDate;
+    }
+
+    // 태스크 상태만 변경 (칸반 드래그앤드롭 등)
+    public void changeStatus(Long statusId) {
+        this.statusId = statusId;
     }
 }
