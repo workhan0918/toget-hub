@@ -1,32 +1,31 @@
 package com.togethub.comment.controller;
 
-import com.togethub.auth.dto.request.SignupRequest;
-import com.togethub.auth.service.AuthService;
-import com.togethub.comment.domain.Comment;
-import com.togethub.comment.dto.request.CommentRequest;
-import com.togethub.comment.dto.response.CommentResponse;
+import com.togethub.comment.dto.request.CommentCreateRequest;
+import com.togethub.comment.dto.response.CommentCreateResponse;
 import com.togethub.comment.service.CommentService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentMatchers;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
 
-import static net.bytebuddy.matcher.ElementMatchers.any;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(CommentController.class)
 class CommentControllerTest {
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -37,20 +36,37 @@ class CommentControllerTest {
     private CommentService commentService;
 
     @Test
-    @DisplayName("댓글 생성 테스트")
-    void comment_create() throws Exception {
-        // given
-        CommentRequest request = new CommentRequest(1L, "내용", 1L);
-        CommentResponse response = new CommentResponse(1L, 1L, 1L, 1L, "내용", false, LocalDateTime.now(), LocalDateTime.now());
+    @DisplayName("인증 사용자가 댓글을 작성하면 201을 반환한다")
+    @WithMockUser(username = "member@test.com")
+    void createComment() throws Exception {
+        CommentCreateRequest request = new CommentCreateRequest("새 댓글", null);
+        CommentCreateResponse response = new CommentCreateResponse(
+                300L, null, "새 댓글", "댓글 작성자", LocalDateTime.now()
+        );
 
-        Mockito.when(commentService.createComment(ArgumentMatchers.any(CommentRequest.class), 1L)).thenReturn(response);
-        // when & then
-        mockMvc.perform(post("/api/v1/comments")
+        when(commentService.createComment(eq(100L), eq(200L), any(CommentCreateRequest.class), eq("member@test.com")))
+                .thenReturn(response);
+
+        mockMvc.perform(post("/api/v1/projects/{projectId}/tasks/{taskId}/comments", 100L, 200L)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.content").value("내용"));
+                .andExpect(jsonPath("$.id").value(300L))
+                .andExpect(jsonPath("$.content").value("새 댓글"))
+                .andExpect(jsonPath("$.author").value("댓글 작성자"));
+    }
 
+    @Test
+    @DisplayName("공백 댓글 작성 요청은 400을 반환한다")
+    @WithMockUser(username = "member@test.com")
+    void rejectBlankContent() throws Exception {
+        CommentCreateRequest request = new CommentCreateRequest("   ", null);
 
+        mockMvc.perform(post("/api/v1/projects/{projectId}/tasks/{taskId}/comments", 100L, 200L)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
     }
 }
