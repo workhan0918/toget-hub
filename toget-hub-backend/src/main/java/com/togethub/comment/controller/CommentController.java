@@ -29,7 +29,8 @@ public class CommentController {
 
     private final CommentService commentService;
 
-    @PostMapping
+
+    @PostMapping// CMT-01, CMT-05 parentId가 null이면 일반 댓글 parentId가 존재하면 해당 댓글에 대한 답글로 처리한다.
     public ResponseEntity<CommentCreateResponse> createComment(
             @PathVariable Long projectId,
             @PathVariable Long taskId,
@@ -42,7 +43,7 @@ public class CommentController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @GetMapping
+    @GetMapping // CMT-02: 댓글 조회
     public ResponseEntity<List<CommentResponse>> getComments(
             @PathVariable Long projectId,
             @PathVariable Long taskId,
@@ -51,7 +52,7 @@ public class CommentController {
         return ResponseEntity.ok(commentService.getComments(projectId, taskId, authentication.getName()));
     }
 
-    @PutMapping("/{commentId}")
+    @PutMapping("/{commentId}") //CMT-03: 댓글 수정
     public ResponseEntity<CommentUpdateResponse> updateComment(
             @PathVariable Long projectId,
             @PathVariable Long taskId,
@@ -65,7 +66,7 @@ public class CommentController {
         return ResponseEntity.ok(response);
     }
 
-    @DeleteMapping("/{commentId}")
+    @DeleteMapping("/{commentId}") //CMT-04: 댓글 삭제
     public ResponseEntity<Void> deleteComment(
             @PathVariable Long projectId,
             @PathVariable Long taskId,
