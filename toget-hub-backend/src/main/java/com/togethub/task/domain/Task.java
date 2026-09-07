@@ -62,4 +62,9 @@ public class Task {
         this.statusId = statusId;
         this.dueDate = dueDate;
     }
+
+    // 태스크 상태만 변경 (칸반 드래그앤드롭 등)
+    public void changeStatus(Long statusId) {
+        this.statusId = statusId;
+    }
 }
