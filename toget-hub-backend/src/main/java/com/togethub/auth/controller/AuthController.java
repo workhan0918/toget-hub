@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -41,14 +42,15 @@ public class AuthController {
 
     // A-03
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout() {
+    public ResponseEntity<Void> logout(Authentication authentication) {
+        authService.logout(authentication.getName());
         return ResponseEntity.noContent().build();
     }
 
     // A-04
     @PostMapping("/refresh")
     public ResponseEntity<RefreshResponse> refresh(
-            @RequestBody RefreshRequest request
+            @Valid @RequestBody RefreshRequest request
             ) {
         return ResponseEntity.ok(authService.refresh(request));
     }

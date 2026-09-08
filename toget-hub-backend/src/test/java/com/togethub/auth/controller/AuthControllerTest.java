@@ -1,8 +1,10 @@
 package com.togethub.auth.controller;
 
 import com.togethub.auth.dto.request.LoginRequest;
+import com.togethub.auth.dto.request.RefreshRequest;
 import com.togethub.auth.dto.request.SignupRequest;
 import com.togethub.auth.dto.response.LoginResponse;
+import com.togethub.auth.dto.response.RefreshResponse;
 import com.togethub.auth.dto.response.SignupResponse;
 import com.togethub.auth.jwt.JwtTokenProvider;
 import com.togethub.auth.service.AuthService;
@@ -26,6 +28,8 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -102,11 +106,42 @@ class AuthControllerTest {
 
     @Test
     @DisplayName("로그아웃 테스트")
-    @WithMockUser
+    @WithMockUser(username = "test@email.com")
     void logoutTest() throws Exception {
         // when & then
         mockMvc.perform(post("/api/v1/auth/logout"))
                 .andExpect(status().isNoContent());
+
+        verify(authService).logout("test@email.com");
+    }
+
+    @Test
+    @DisplayName("인증되지 않은 사용자는 로그아웃할 수 없다")
+    void logoutRequiresAuthentication() throws Exception {
+        // when & then
+        mockMvc.perform(post("/api/v1/auth/logout"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    @DisplayName("A-04 리프레시 토큰으로 액세스 토큰을 재발급한다")
+    void refreshTest() throws Exception {
+        // given
+        RefreshRequest request = new RefreshRequest("refresh-token");
+        RefreshResponse response = new RefreshResponse("new-access-token");
+
+        Mockito.when(authService.refresh(any(RefreshRequest.class)))
+                .thenReturn(response);
+
+        // when & then
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken")
+                        .value("new-access-token"));
     }
 
 
