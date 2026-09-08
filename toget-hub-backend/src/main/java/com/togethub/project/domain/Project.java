@@ -41,7 +41,8 @@ public class Project extends BaseTimeEntity {
         this.owner = owner;
     }
 
-    public void rename(String name) {
+    public void update(String name, String description) {
         this.name = name;
+        this.description = description;
     }
 }

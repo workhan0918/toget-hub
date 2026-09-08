@@ -2,6 +2,7 @@ package com.togethub.project.service;
 
 import com.togethub.auth.domain.User;
 import com.togethub.auth.repository.UserRepository;
+import com.togethub.comment.repository.CommentRepository;
 import com.togethub.common.domain.MemberRole;
 import com.togethub.common.exception.CustomException;
 import com.togethub.project.domain.Project;
@@ -36,6 +37,7 @@ public class ProjectService {
     private final StatusRepository statusRepository;
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;
+    private final CommentRepository commentRepository;
 
     // 프로젝트 생성시 자동으로 만들어지는 기본 상태 3종
     private static final String[][] DEFAULT_STATUSES = {
@@ -95,7 +97,8 @@ public class ProjectService {
         Project project = getProject(projectId);
         requireOwner(project, requesterEmail);
 
-        project.rename(request.name());
+        project.update(request.name(), request.description());
+
         return ProjectResponse.from(project);
     }
 
@@ -105,20 +108,31 @@ public class ProjectService {
         requireOwner(project, requesterEmail);
         // 태스크는 프로젝트와 함께 연쇄 삭제.
         // FK제약 때문에 순서 중요 : 댓글 -> 태스크 -> 상태 -> 프로젝트 멤버 -> 프로젝트 순으로 삭제
+        commentRepository.deleteAllByProjectId(projectId);
         List<Task> tasks = taskRepository.findByProjectId(projectId);
-        for (Task task : tasks) {
-            // comment 기능 구현 후 가능
-//            commentRepository.deleteAll(commentRepository.findByTaskId(task.getId()));
-        }
         taskRepository.deleteAll(tasks);
 
-        statusRepository.deleteAll(statusRepository.findByProjectIdOrderByPosition(projectId));
-        projectMemberRepository.deleteAll(projectMemberRepository.findByProjectId(projectId));
+        statusRepository.deleteAll(
+                statusRepository.findByProjectIdOrderByPosition(projectId)
+        );
+
+        projectMemberRepository.deleteAll(
+                projectMemberRepository.findByProjectId(projectId)
+        );
+
         projectRepository.delete(project);
     }
 
+    // 프로젝트 소유자 검증
     private void requireOwner(Project project, String requesterEmail) {
+        User requester = getUserByEmail(requesterEmail);
 
+        if(!project.getOwner().getId().equals(requester.getId())) {
+            throw new CustomException(
+                    HttpStatus.FORBIDDEN,
+                    "프로젝트 소유자만 할 수 있는 작업입니다."
+            );
+        }
     }
 
     private Project getProject(Long projectId) {

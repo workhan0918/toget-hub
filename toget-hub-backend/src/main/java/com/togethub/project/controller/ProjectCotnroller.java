@@ -20,6 +20,7 @@ public class ProjectCotnroller {
 
     private final ProjectService projectService;
 
+    // PROJ-01 생성
     @PostMapping("/api/v1/workspaces/{workspaceId}/projects")
     public ResponseEntity<ProjectResponse> create(
             @PathVariable Long workspaceId,
@@ -40,7 +41,8 @@ public class ProjectCotnroller {
         return ResponseEntity.ok(projectService.getDetail(projectId));
     }
 
-    @PatchMapping("/api/v1/projects/{projectId}")
+    // PROJ-02 수정
+    @PutMapping("/api/v1/projects/{projectId}")
     public ResponseEntity<ProjectResponse> update(
             @PathVariable Long projectId,
             @Valid @RequestBody ProjectUpdateRequest request,
@@ -49,6 +51,7 @@ public class ProjectCotnroller {
         return ResponseEntity.ok(projectService.update(projectId, authentication.getName(), request));
     }
 
+    // PROJ-03 삭제
     @DeleteMapping("/api/v1/projects/{projectId}")
     public ResponseEntity<Void> delete(
             @PathVariable Long projectId,
