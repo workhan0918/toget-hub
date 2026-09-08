@@ -44,6 +44,7 @@ public class ProjectService {
             {"완료", "#22C55E"}
     };
 
+    // PROJ-01 프로젝트 생성
     @Transactional
     public ProjectResponse create(Long workspaceId, String requesterEmail, ProjectCreateRequest request) {
         Workspaces workspace = workspaceRepository.findById(workspaceId)
@@ -61,8 +62,18 @@ public class ProjectService {
 
         projectMemberRepository.save(new ProjectMember(saved, requester, MemberRole.OWNER));
 
-        for (String[] defaultStatus : DEFAULT_STATUSES) {
-            statusRepository.save(new Status(saved, defaultStatus[0], defaultStatus[1], true, 1));
+        for (int position = 0; position < DEFAULT_STATUSES.length; position ++) {
+            String[] defaultStatus = DEFAULT_STATUSES[position];
+
+            statusRepository.save(
+                    new Status(
+                            saved,
+                            defaultStatus[0],
+                            defaultStatus[1],
+                            true,
+                            position
+                    )
+            );
         }
 
         return ProjectResponse.from(saved);
