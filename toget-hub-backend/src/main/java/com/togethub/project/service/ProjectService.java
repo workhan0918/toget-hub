@@ -81,17 +81,7 @@ public class ProjectService {
         return ProjectResponse.from(saved);
     }
 
-    public List<ProjectResponse> getByWorkspace(Long workspaceId) {
-        return projectRepository.findByWorkspaceId(workspaceId)
-                .stream()
-                .map(ProjectResponse::from)
-                .toList();
-    }
-
-    public ProjectResponse getDetail(Long projectId) {
-        return ProjectResponse.from(getProject(projectId));
-    }
-
+    // PROJ-02 프로젝트 수정
     @Transactional
     public ProjectResponse update(Long projectId, String requesterEmail, ProjectUpdateRequest request) {
         Project project = getProject(projectId);
@@ -102,6 +92,53 @@ public class ProjectService {
         return ProjectResponse.from(project);
     }
 
+    // PROJ-03 프로젝트 목록 조회
+    @Transactional(readOnly = true)
+    public List<ProjectResponse> getByWorkspace(
+            Long workspaceId,
+            String requesterEmail) {
+
+        User requester = getUserByEmail(requesterEmail);
+
+        if (!workspaceMemberRepository.existsByWorkspacesIdAndUserId(
+                workspaceId,
+                requester.getId()
+        )) {
+            throw  new CustomException(
+                    HttpStatus.FORBIDDEN,
+                    "워크스페이스 멤버만 프로젝트 목록을 조회할 수 있습니다."
+            );
+        }
+
+        return projectRepository.findByWorkspaceId(workspaceId)
+                .stream()
+                .map(ProjectResponse::from)
+                .toList();
+    }
+
+    // PROJ-04 프로젝트 상세 조회
+    @Transactional(readOnly = true)
+    public ProjectResponse getDetail(
+            Long projectId,
+            String requesterEmail
+    ) {
+        Project project = getProject(projectId);
+        User requester = getUserByEmail(requesterEmail);
+
+        if (!projectMemberRepository.existsByProjectIdAndUserId(
+                projectId,
+                requester.getId()
+        )) {
+            throw new CustomException(
+                    HttpStatus.FORBIDDEN,
+                    "프로젝트 멤버만 조회할 수 있습니다."
+            );
+        }
+
+        return ProjectResponse.from(project);
+    }
+
+    // PROJ-05 프로젝트 삭제
     @Transactional
     public void delete(Long projectId, String requesterEmail) {
         Project project = getProject(projectId);
