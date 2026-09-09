@@ -1,5 +1,7 @@
 package com.togethub.task.service;
 
+import com.togethub.comment.dto.response.CommentResponse;
+import com.togethub.comment.repository.CommentRepository;
 import com.togethub.common.exception.CustomException;
 import com.togethub.project.domain.Project;
 import com.togethub.project.repository.ProjectMemberRepository;
@@ -8,6 +10,7 @@ import com.togethub.task.domain.Task;
 import com.togethub.task.dto.request.TaskCreateRequest;
 import com.togethub.task.dto.request.TaskStatusUpdateRequest;
 import com.togethub.task.dto.request.TaskUpdateRequest;
+import com.togethub.task.dto.response.TaskDetailResponse;
 import com.togethub.task.dto.response.TaskResponse;
 import com.togethub.task.repository.TaskRepository;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +18,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -26,16 +28,12 @@ public class TaskService {
     private final TaskRepository taskRepository;
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
+    private final CommentRepository commentRepository;
 
     // [C] Create - 태스크 생성
     @Transactional
     public TaskResponse createTask(Long projectId, Long creatorId, TaskCreateRequest request) {
         validateAssignee(projectId, request.assigneeId());
-
-        // Record 적용으로 인해 request.getDueDate() -> request.dueDate()로 변경
-        LocalDateTime finalDueDate = (request.dueDate() != null)
-                ? request.dueDate()
-                : LocalDateTime.now();
 
         Task task = Task.builder()
                 .projectId(projectId)
@@ -44,16 +42,21 @@ public class TaskService {
                 .title(request.title())                 // getTitle() -> title()
                 .description(request.description())     // getDescription() -> description()
                 .statusId(request.statusId())           // getStatusId() -> statusId()
-                .dueDate(finalDueDate)
+                .dueDate(request.dueDate())              // 미설정 시 null 그대로 저장 (ERD 스펙)
                 .build();
 
         return TaskResponse.from(taskRepository.save(task));
     }
 
-    // [R] Read - 단건 상세 조회
-    public TaskResponse getTask(Long projectId, Long taskId) {
+    // [R] Read - 단건 상세 조회 (댓글 목록 포함)
+    public TaskDetailResponse getTask(Long projectId, Long taskId) {
         Task task = findTaskInProjectOrThrow(projectId, taskId);
-        return TaskResponse.from(task);
+
+        List<CommentResponse> comments = commentRepository.findAllWithAuthorAndParentByTaskId(taskId).stream()
+                .map(CommentResponse::from)
+                .toList();
+
+        return TaskDetailResponse.of(task, comments);
     }
 
     // [R] Read - 프로젝트별 태스크 전체 조회
@@ -88,7 +91,7 @@ public class TaskService {
     public TaskResponse changeStatus(Long projectId, Long taskId, TaskStatusUpdateRequest request) {
         Task task = findTaskInProjectOrThrow(projectId, taskId);
 
-        task.changeStatus(request.statusId());
+        task.changeStatus(request.statusId(), request.position());
 
         return TaskResponse.from(task);
     }

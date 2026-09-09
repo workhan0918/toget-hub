@@ -3,6 +3,7 @@ package com.togethub.task.controller;
 import com.togethub.task.dto.request.TaskCreateRequest;
 import com.togethub.task.dto.request.TaskStatusUpdateRequest;
 import com.togethub.task.dto.request.TaskUpdateRequest;
+import com.togethub.task.dto.response.TaskDetailResponse;
 import com.togethub.task.dto.response.TaskResponse;
 import com.togethub.task.service.TaskService;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +32,7 @@ public class TaskController {
 
     // B-08
     @GetMapping("/{taskId}")
-    public ResponseEntity<TaskResponse> getTask(
+    public ResponseEntity<TaskDetailResponse> getTask(
             @PathVariable Long projectId,
             @PathVariable Long taskId
     ) {
