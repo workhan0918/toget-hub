@@ -25,8 +25,7 @@ public class Project extends BaseTimeEntity {
     @JoinColumn(name = "workspace_id", nullable = false)
     private Workspaces workspace;
 
-    @Column(nullable = false)
-    @Size(max = 100, message = "프로젝트 이름은 100자 이하여야합니다.")
+    @Column(nullable = false, length = 100)
     private String name;
 
     @Column(columnDefinition = "TEXT")
