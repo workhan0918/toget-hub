@@ -45,13 +45,17 @@ public class Task extends BaseTimeEntity {
         this.title = title;
         this.description = description;
         this.assigneeId = assigneeId;
-        this.statusId = statusId;
+        if (statusId != null) {
+            this.statusId = statusId;
+        }
         this.dueDate = dueDate;
     }
 
     // 태스크 상태 + 칸반 카드 순서 변경 (드래그앤드롭)
     public void changeStatus(Long statusId, Integer position) {
-        this.statusId = statusId;
+        if (statusId != null) {
+            this.statusId = statusId;
+        }
         if (position != null) {
             this.position = position;
         }

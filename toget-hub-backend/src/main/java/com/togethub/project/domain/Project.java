@@ -24,7 +24,7 @@ public class Project extends BaseTimeEntity {
     @JoinColumn(name = "workspace_id", nullable = false)
     private Workspaces workspace;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private String name;
 
     @Column(columnDefinition = "TEXT")

@@ -18,20 +18,20 @@ public class User extends BaseTimeEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, unique = true, length = 255)
     private String email;
 
     // BCrypt로 암호화(해쉬)된 값만 저장, 本 비밀번호 절대 여기 넣지 말것
-    @Column(name = "password_hash", nullable = false)
+    @Column(name = "password_hash", nullable = false, length = 255)
     private String password;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private String name;
 
-    @Column(name = "nick_name")
+    @Column(name = "nick_name", length = 100)
     private String nickname;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private String phone;
 
     public User(String email, String encodedPassword, String name, String nickname, String phone) {
