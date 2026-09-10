@@ -99,6 +99,7 @@ public class ProjectService {
             String requesterEmail) {
 
         User requester = getUserByEmail(requesterEmail);
+        Workspaces workspace = getWorkspace(workspaceId);
 
         if (!workspaceMemberRepository.existsByWorkspacesIdAndUserId(
                 workspaceId,
@@ -110,7 +111,7 @@ public class ProjectService {
             );
         }
 
-        return projectRepository.findByWorkspaceId(workspaceId)
+        return projectRepository.findByWorkspaceId(workspace.getId())
                 .stream()
                 .map(ProjectResponse::from)
                 .toList();
@@ -174,10 +175,25 @@ public class ProjectService {
 
     private Project getProject(Long projectId) {
         return projectRepository.findById(projectId)
-                .orElseThrow(() -> new CustomException(HttpStatus.NOT_FOUND, "프로젝트를 찾을 수 없습니다."));
+                .orElseThrow(() -> new CustomException(
+                        HttpStatus.NOT_FOUND,
+                        "프로젝트를 찾을 수 없습니다."
+                ));
+    }
+
+    private Workspaces getWorkspace(Long workspaceId) {
+        return workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new CustomException(
+                        HttpStatus.NOT_FOUND,
+                        "워크스페이스를 찾을 수 없습니다."
+                ));
     }
 
     private User getUserByEmail(String requesterEmail) {
-        return userRepository.findByEmail(requesterEmail).orElseThrow(() -> new CustomException(HttpStatus.NOT_FOUND, "유저를 찾을 수 없습니다."));
+        return userRepository.findByEmail(requesterEmail)
+                .orElseThrow(() -> new CustomException(
+                        HttpStatus.NOT_FOUND,
+                        "유저를 찾을 수 없습니다."
+                ));
     }
 }
