@@ -1,6 +1,8 @@
 package com.togethub.task.controller;
 
+import com.togethub.auth.jwt.JwtTokenProvider;
 import com.togethub.comment.dto.response.CommentResponse;
+import com.togethub.common.config.SecurityConfig;
 import com.togethub.task.dto.request.TaskCreateRequest;
 import com.togethub.task.dto.request.TaskStatusUpdateRequest;
 import com.togethub.task.dto.request.TaskUpdateRequest;
@@ -12,8 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -25,15 +27,15 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// 실제 운영 SecurityConfig는 /api/v1/tasks/** 를 permitAll + csrf disable 로 설정하므로
-// 컨트롤러 단위 테스트에서는 시큐리티 필터 체인을 끄고 컨트롤러 로직만 검증한다.
 @WebMvcTest(TaskController.class)
-@AutoConfigureMockMvc(addFilters = false)
+@Import(SecurityConfig.class)
 class TaskControllerTest {
 
     @Autowired
@@ -44,6 +46,9 @@ class TaskControllerTest {
 
     @MockitoBean
     private TaskService taskService;
+
+    @MockitoBean
+    private JwtTokenProvider jwtTokenProvider;
 
     @Test
     @DisplayName("태스크 생성 테스트")
@@ -144,7 +149,7 @@ class TaskControllerTest {
                 .dueDate(LocalDate.now())
                 .build();
 
-        Mockito.when(taskService.getTasksByProject(projectId)).thenReturn(List.of(response1, response2));
+        Mockito.when(taskService.getTasksByProject(eq(projectId), isNull(), anyString())).thenReturn(List.of(response1, response2));
 
         // when & then
         mockMvc.perform(get("/api/v1/projects/{projectId}/tasks", projectId))
