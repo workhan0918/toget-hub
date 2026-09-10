@@ -4,6 +4,7 @@ import com.togethub.auth.domain.User;
 import com.togethub.common.domain.BaseTimeEntity;
 import com.togethub.workspaces.domain.Workspaces;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -25,6 +26,7 @@ public class Project extends BaseTimeEntity {
     private Workspaces workspace;
 
     @Column(nullable = false)
+    @Size(max = 100, message = "프로젝트 이름은 100자 이하여야합니다.")
     private String name;
 
     @Column(columnDefinition = "TEXT")
