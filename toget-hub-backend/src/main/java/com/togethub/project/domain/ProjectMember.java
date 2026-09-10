@@ -31,7 +31,7 @@ public class ProjectMember {
     private User user;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false)
     private MemberRole role;
 
     @Column(nullable = false, updatable = false)
