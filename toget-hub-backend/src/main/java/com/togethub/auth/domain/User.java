@@ -25,18 +25,25 @@ public class User extends BaseTimeEntity {
     @Column(name = "password_hash", nullable = false)
     private String password;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private String name;
 
-    @Column(name = "nick_name")
+    @Column(name = "nick_name", length = 100)
     private String nickname;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 20)
     private String phone;
 
     public User(String email, String encodedPassword, String name, String nickname, String phone) {
         this.email = email;
         this.password = encodedPassword;
+        this.name = name;
+        this.nickname = nickname;
+        this.phone = phone;
+    }
+
+    // USER-01: 내 정보 수정 (더티 체킹)
+    public void update(String name, String nickname, String phone) {
         this.name = name;
         this.nickname = nickname;
         this.phone = phone;

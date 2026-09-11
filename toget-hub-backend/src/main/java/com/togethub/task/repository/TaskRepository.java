@@ -23,4 +23,7 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
         Long getStatusId();
         long getTaskCount();
     }
+
+    // 특정 프로젝트 + 상태로 필터링된 태스크 목록 조회
+    List<Task> findByProjectIdAndStatusId(Long projectId, Long statusId);
 }
