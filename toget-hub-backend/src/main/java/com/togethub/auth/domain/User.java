@@ -41,4 +41,11 @@ public class User extends BaseTimeEntity {
         this.nickname = nickname;
         this.phone = phone;
     }
+
+    // USER-01: 내 정보 수정 (더티 체킹)
+    public void update(String name, String nickname, String phone) {
+        this.name = name;
+        this.nickname = nickname;
+        this.phone = phone;
+    }
 }
