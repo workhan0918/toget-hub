@@ -1,8 +1,12 @@
 package com.togethub.task.controller;
 
+import com.togethub.auth.jwt.JwtTokenProvider;
+import com.togethub.comment.dto.response.CommentResponse;
+import com.togethub.common.config.SecurityConfig;
 import com.togethub.task.dto.request.TaskCreateRequest;
 import com.togethub.task.dto.request.TaskStatusUpdateRequest;
 import com.togethub.task.dto.request.TaskUpdateRequest;
+import com.togethub.task.dto.response.TaskDetailResponse;
 import com.togethub.task.dto.response.TaskResponse;
 import com.togethub.task.service.TaskService;
 import org.junit.jupiter.api.DisplayName;
@@ -10,27 +14,28 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// 실제 운영 SecurityConfig는 /api/v1/tasks/** 를 permitAll + csrf disable 로 설정하므로
-// 컨트롤러 단위 테스트에서는 시큐리티 필터 체인을 끄고 컨트롤러 로직만 검증한다.
 @WebMvcTest(TaskController.class)
-@AutoConfigureMockMvc(addFilters = false)
+@Import(SecurityConfig.class)
 class TaskControllerTest {
 
     @Autowired
@@ -42,13 +47,16 @@ class TaskControllerTest {
     @MockitoBean
     private TaskService taskService;
 
+    @MockitoBean
+    private JwtTokenProvider jwtTokenProvider;
+
     @Test
     @DisplayName("태스크 생성 테스트")
     @WithMockUser
     void createTaskTest() throws Exception {
         // given
         Long projectId = 100L;
-        TaskCreateRequest request = new TaskCreateRequest(2L, "테스트 태스크", "테스트 설명", 1L, LocalDateTime.now());
+        TaskCreateRequest request = new TaskCreateRequest(2L, "테스트 태스크", "테스트 설명", 1L, LocalDate.now());
 
         TaskResponse response = TaskResponse.builder()
                 .id(1L)
@@ -59,7 +67,7 @@ class TaskControllerTest {
                 .title("테스트 태스크")
                 .description("테스트 설명")
                 .statusId(1L)
-                .dueDate(LocalDateTime.now())
+                .dueDate(LocalDate.now())
                 .build();
 
         Mockito.when(taskService.createTask(eq(projectId), eq(1L), ArgumentMatchers.any(TaskCreateRequest.class))).thenReturn(response);
@@ -83,16 +91,20 @@ class TaskControllerTest {
         Long projectId = 100L;
         Long taskId = 1L;
 
-        TaskResponse response = TaskResponse.builder()
+        CommentResponse comment = new CommentResponse(
+                10L, null, "첫 댓글입니다", 3L, "댓글쓴이", false, LocalDateTime.now(), LocalDateTime.now()
+        );
+
+        TaskDetailResponse response = TaskDetailResponse.builder()
                 .id(taskId)
-                .sequence(1L)
                 .projectId(projectId)
                 .creatorId(1L)
                 .assigneeId(2L)
                 .title("조회된 태스크")
                 .description("설명")
                 .statusId(1L)
-                .dueDate(LocalDateTime.now())
+                .dueDate(LocalDate.now())
+                .comments(List.of(comment))
                 .build();
 
         Mockito.when(taskService.getTask(projectId, taskId)).thenReturn(response);
@@ -101,7 +113,9 @@ class TaskControllerTest {
         mockMvc.perform(get("/api/v1/projects/{projectId}/tasks/{taskId}", projectId, taskId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(taskId))
-                .andExpect(jsonPath("$.title").value("조회된 태스크"));
+                .andExpect(jsonPath("$.title").value("조회된 태스크"))
+                .andExpect(jsonPath("$.comments.length()").value(1))
+                .andExpect(jsonPath("$.comments[0].content").value("첫 댓글입니다"));
     }
 
     @Test
@@ -120,7 +134,7 @@ class TaskControllerTest {
                 .title("태스크1")
                 .description("설명1")
                 .statusId(1L)
-                .dueDate(LocalDateTime.now())
+                .dueDate(LocalDate.now())
                 .build();
 
         TaskResponse response2 = TaskResponse.builder()
@@ -132,10 +146,10 @@ class TaskControllerTest {
                 .title("태스크2")
                 .description("설명2")
                 .statusId(1L)
-                .dueDate(LocalDateTime.now())
+                .dueDate(LocalDate.now())
                 .build();
 
-        Mockito.when(taskService.getTasksByProject(projectId)).thenReturn(List.of(response1, response2));
+        Mockito.when(taskService.getTasksByProject(eq(projectId), isNull(), anyString())).thenReturn(List.of(response1, response2));
 
         // when & then
         mockMvc.perform(get("/api/v1/projects/{projectId}/tasks", projectId))
@@ -152,7 +166,7 @@ class TaskControllerTest {
         // given
         Long projectId = 100L;
         Long taskId = 1L;
-        TaskUpdateRequest request = new TaskUpdateRequest("수정된 태스크", "수정된 설명", 3L, 2L, LocalDateTime.now());
+        TaskUpdateRequest request = new TaskUpdateRequest("수정된 태스크", "수정된 설명", 3L, 2L, LocalDate.now());
 
         TaskResponse response = TaskResponse.builder()
                 .id(taskId)
@@ -163,7 +177,7 @@ class TaskControllerTest {
                 .title("수정된 태스크")
                 .description("수정된 설명")
                 .statusId(2L)
-                .dueDate(LocalDateTime.now())
+                .dueDate(LocalDate.now())
                 .build();
 
         Mockito.when(taskService.updateTask(eq(projectId), eq(taskId), ArgumentMatchers.any(TaskUpdateRequest.class))).thenReturn(response);
@@ -199,7 +213,7 @@ class TaskControllerTest {
         // given
         Long projectId = 100L;
         Long taskId = 1L;
-        TaskStatusUpdateRequest request = new TaskStatusUpdateRequest(3L);
+        TaskStatusUpdateRequest request = new TaskStatusUpdateRequest(3L, 2);
 
         TaskResponse response = TaskResponse.builder()
                 .id(taskId)
@@ -210,7 +224,8 @@ class TaskControllerTest {
                 .title("테스트 태스크")
                 .description("설명")
                 .statusId(3L)
-                .dueDate(LocalDateTime.now())
+                .dueDate(LocalDate.now())
+                .position(2)
                 .build();
 
         Mockito.when(taskService.changeStatus(eq(projectId), eq(taskId), any(TaskStatusUpdateRequest.class))).thenReturn(response);
@@ -220,6 +235,7 @@ class TaskControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.statusId").value(3L));
+                .andExpect(jsonPath("$.statusId").value(3L))
+                .andExpect(jsonPath("$.position").value(2));
     }
 }

@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.togethub.task.domain.Task;
 import lombok.Builder;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 @Builder
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -19,8 +19,10 @@ public record TaskResponse(
         String description,
         Long statusId,
 
-        @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "Asia/Seoul")
-        LocalDateTime dueDate
+        @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd", timezone = "Asia/Seoul")
+        LocalDate dueDate,
+
+        Integer position // 칸반 보드 카드 순서
 ) {
     // 단건 조회용
     public static TaskResponse from(Task task) {
@@ -33,6 +35,7 @@ public record TaskResponse(
                 .description(task.getDescription())
                 .statusId(task.getStatusId())
                 .dueDate(task.getDueDate())
+                .position(task.getPosition())
                 .build();
     }
 
@@ -48,6 +51,7 @@ public record TaskResponse(
                 .description(task.getDescription())
                 .statusId(task.getStatusId())
                 .dueDate(task.getDueDate())
+                .position(task.getPosition())
                 .build();
     }
 }

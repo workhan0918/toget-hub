@@ -4,7 +4,7 @@ import com.togethub.common.domain.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "tasks")
@@ -26,7 +26,7 @@ public class Task extends BaseTimeEntity {
 
     private Long assigneeId; // 담당자 회원 FK (Null 허용)
 
-    @Column(nullable = false, length = 100)
+    @Column(nullable = false, length = 300)
     private String title; // 태스크 제목
 
     @Column(columnDefinition = "TEXT")
@@ -35,19 +35,29 @@ public class Task extends BaseTimeEntity {
     @Column(nullable = false)
     private Long statusId; // 태스크 상태 FK
 
-    private LocalDateTime dueDate; // 마감 기한
+    private LocalDate dueDate; // 마감 기한
+
+    @Column(nullable = false, columnDefinition = "integer default 0")
+    private int position; // 칸반 보드 카드 순서 (기본값 0)
 
     // 태스크 수정 메서드 (더티 체킹 활용)
-    public void update(String title, String description, Long assigneeId, Long statusId, LocalDateTime dueDate) {
+    public void update(String title, String description, Long assigneeId, Long statusId, LocalDate dueDate) {
         this.title = title;
         this.description = description;
         this.assigneeId = assigneeId;
-        this.statusId = statusId;
+        if (statusId != null) {
+            this.statusId = statusId;
+        }
         this.dueDate = dueDate;
     }
 
-    // 태스크 상태만 변경 (칸반 드래그앤드롭 등)
-    public void changeStatus(Long statusId) {
-        this.statusId = statusId;
+    // 태스크 상태 + 칸반 카드 순서 변경 (드래그앤드롭)
+    public void changeStatus(Long statusId, Integer position) {
+        if (statusId != null) {
+            this.statusId = statusId;
+        }
+        if (position != null) {
+            this.position = position;
+        }
     }
 }

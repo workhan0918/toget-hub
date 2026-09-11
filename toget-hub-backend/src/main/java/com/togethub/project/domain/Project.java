@@ -4,6 +4,7 @@ import com.togethub.auth.domain.User;
 import com.togethub.common.domain.BaseTimeEntity;
 import com.togethub.workspaces.domain.Workspaces;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -24,7 +25,7 @@ public class Project extends BaseTimeEntity {
     @JoinColumn(name = "workspace_id", nullable = false)
     private Workspaces workspace;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private String name;
 
     @Column(columnDefinition = "TEXT")
@@ -41,7 +42,8 @@ public class Project extends BaseTimeEntity {
         this.owner = owner;
     }
 
-    public void rename(String name) {
+    public void update(String name, String description) {
         this.name = name;
+        this.description = description;
     }
 }

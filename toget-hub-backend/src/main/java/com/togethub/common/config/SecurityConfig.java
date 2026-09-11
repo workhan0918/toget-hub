@@ -68,12 +68,12 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
+                                "/error",
                                 "/actuator/**",
                                 "/api/v1/health/**",
                                 "/api/v1/auth/signup",
                                 "/api/v1/auth/login",
-                                "/api/v1/auth/refresh",
-                                "/api/v1/projects/*/tasks/**")
+                                "/api/v1/auth/refresh")
                         .permitAll()
                         .anyRequest()
                         .authenticated()
