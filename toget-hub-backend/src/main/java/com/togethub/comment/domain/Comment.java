@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Table(name = "comments")
@@ -34,6 +35,7 @@ public class Comment extends BaseTimeEntity {
     private String content;
 
     @Column(name = "is_deleted", nullable = false)
+    @ColumnDefault("false")
     private boolean deleted;
 
     public Comment(Task task, User user, Comment parent, String content) {
