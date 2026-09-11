@@ -32,7 +32,7 @@ public class Status extends BaseTimeEntity {
     @Column(name = "is_system_default", nullable = false)
     private boolean systemDefault;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "integer default 0")
     private int position;
 
     public Status(Project project, String name, String colorCode, boolean systemDefault, int position) {
