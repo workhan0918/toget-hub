@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "workspace_invites")
+@Table(name = "invitations")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class WorkspaceInvite {
@@ -23,11 +23,11 @@ public class WorkspaceInvite {
     @JoinColumn(name = "workspace_id", nullable = false)
     private Workspaces workspaces;
 
-    @Column(nullable = false)
+    @Column(name = "invited_email", nullable = false, length = 255)
     private String email;
 
     // 초대 링크에 들어갈 랜덤 토큰. UUID 정도의 길이를 가정
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, unique = true, length = 255)
     private String token;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -35,7 +35,7 @@ public class WorkspaceInvite {
     private User invitedBy;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 20)
     private InviteStatus status;
 
     @Column(nullable = false, updatable = false)
