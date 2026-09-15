@@ -23,3 +23,13 @@ jwt:
   secret: ${JWT_SECRET:change-this-to-a-long-random-string-at-least-32-bytes}
   access-token-validity-ms: ${JWT_ACCESS_VALIDITY:9000000} # 9,000,000 ms 테스트용 토큰 유지시간 2.5시간
   refresh-token-validity-ms: ${JWT_REFRESH_VALIDITY:1209600000}
+
+gmail:
+  application-name: toget-hub
+  sender: ${GMAIL_SENDER:}
+  client-id: ${GMAIL_CLIENT_ID:}
+  client-secret: ${GMAIL_CLIENT_SECRET:}
+  refresh-token: ${GMAIL_REFRESH_TOKEN:}
+
+app:
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}

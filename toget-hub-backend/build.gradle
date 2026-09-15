@@ -44,6 +44,10 @@ dependencies {
 	testCompileOnly 'org.projectlombok:lombok'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	testAnnotationProcessor 'org.projectlombok:lombok'
+	// Gmail API
+	implementation 'com.google.apis:google-api-services-gmail:v1-rev20260525-2.0.0'
+	implementation 'com.google.auth:google-auth-library-oauth2-http:1.51.0'
+	implementation 'org.eclipse.angus:jakarta.mail'
 }
 
 tasks.named('test') {
