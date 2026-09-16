@@ -1,9 +1,8 @@
 import axios from 'axios';
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
-// 백엔드 AuthService.java의 실제 리턴 필드명인 newAccessToken과 매핑하도록 타입 정의 정정
 interface RefreshResponse {
-  newAccessToken: string;
+  accessToken: string;
 }
 
 // 백엔드 로컬 호스트 주소(http://localhost:8080)와 베이스 경로 결합
@@ -47,6 +46,13 @@ axiosInstance.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    if (error.response?.status === 403) {
+      if (window.location.pathname !== '/forbidden') {
+        window.location.assign('/forbidden');
+      }
+      return Promise.reject(error);
+    }
+
     if (error.response?.status !== 401 || originalRequest._retry) {
       if (error.response?.status === 401) {
         localStorage.removeItem('accessToken');
@@ -78,9 +84,9 @@ axiosInstance.interceptors.response.use(
 
     isRefreshing = true;
     try {
-      // 경로를 '/auth/refresh'로 정정하고, 응답 구조에서 newAccessToken을 명확하게 추출
+      // 백엔드 RefreshResponse의 accessToken 필드로 갱신 토큰을 받는다.
       const { data } = await rawAxios.post<RefreshResponse>('/auth/refresh', { refreshToken });
-      const nextToken = data.newAccessToken; // 백엔드 필드 명세 반영
+      const nextToken = data.accessToken;
       
       localStorage.setItem('accessToken', nextToken);
       resolveQueue(nextToken);
