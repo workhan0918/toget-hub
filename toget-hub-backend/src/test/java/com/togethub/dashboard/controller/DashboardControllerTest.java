@@ -1,6 +1,8 @@
 package com.togethub.dashboard.controller;
 
+import com.togethub.dashboard.dto.response.AssigneeStatResponse;
 import com.togethub.dashboard.dto.response.DashboardResponse;
+import com.togethub.dashboard.dto.response.DueSoonTaskResponse;
 import com.togethub.dashboard.service.DashboardService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -11,7 +13,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.mockito.Mockito.verify;
@@ -40,7 +44,23 @@ class DashboardControllerTest {
         statusStats.put("완료", 2L);
 
         when(dashboardService.getDashboard(projectId, "member@example.com"))
-                .thenReturn(new DashboardResponse(4L, 2L, new BigDecimal("50.00"), statusStats));
+                .thenReturn(new DashboardResponse(
+                        4L,
+                        2L,
+                        new BigDecimal("50.00"),
+                        statusStats,
+                        List.of(
+                                new AssigneeStatResponse(1L, "주민형", 3L),
+                                new AssigneeStatResponse(2L, "한태우", 0L)
+                        ),
+                        List.of(
+                                new DueSoonTaskResponse(
+                                        100L,
+                                        "대시보드 구현",
+                                        LocalDateTime.of(2026, 9, 12, 18, 0)
+                                )
+                        )
+                ));
 
         mockMvc.perform(get("/api/v1/projects/{projectId}/dashboard", projectId))
                 .andExpect(status().isOk())
@@ -49,7 +69,15 @@ class DashboardControllerTest {
                 .andExpect(jsonPath("$.progressRate").value(50.00))
                 .andExpect(jsonPath("$.statusStats['해야할 일']").value(1))
                 .andExpect(jsonPath("$.statusStats['진행중']").value(1))
-                .andExpect(jsonPath("$.statusStats['완료']").value(2));
+                .andExpect(jsonPath("$.statusStats['완료']").value(2))
+                .andExpect(jsonPath("$.assigneeStats[0].assigneeId").value(1))
+                .andExpect(jsonPath("$.assigneeStats[0].assigneeName").value("주민형"))
+                .andExpect(jsonPath("$.assigneeStats[0].taskCount").value(3))
+                .andExpect(jsonPath("$.assigneeStats[1].assigneeId").value(2))
+                .andExpect(jsonPath("$.assigneeStats[1].taskCount").value(0))
+                .andExpect(jsonPath("$.dueSoonTasks[0].taskId").value(100))
+                .andExpect(jsonPath("$.dueSoonTasks[0].title").value("대시보드 구현"))
+                .andExpect(jsonPath("$.dueSoonTasks[0].dueDate").value("2026-09-12 18:00:00"));
 
         verify(dashboardService).getDashboard(projectId, "member@example.com");
     }

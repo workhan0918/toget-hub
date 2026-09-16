@@ -1,26 +1,34 @@
 package com.togethub.dashboard.service;
 
+import com.togethub.auth.domain.User;
 import com.togethub.common.exception.CustomException;
 import com.togethub.dashboard.dto.response.DashboardResponse;
+import com.togethub.project.domain.ProjectMember;
 import com.togethub.project.repository.ProjectMemberRepository;
 import com.togethub.project.repository.ProjectRepository;
 import com.togethub.task.domain.Status;
+import com.togethub.task.domain.Task;
 import com.togethub.task.repository.StatusRepository;
 import com.togethub.task.repository.TaskRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -71,6 +79,22 @@ class DashboardServiceTest {
                 taskCount(30L, 2L)
         );
         when(taskRepository.countTasksByStatus(projectId)).thenReturn(taskCounts);
+        ProjectMember firstMember = projectMember(1L, "주민형");
+        ProjectMember secondMember = projectMember(2L, "한태우");
+        when(projectMemberRepository.findByProjectIdWithUser(projectId))
+                .thenReturn(List.of(firstMember, secondMember));
+        TaskRepository.AssigneeTaskCount firstMemberTaskCount = assigneeTaskCount(1L, 3L);
+        when(taskRepository.countTasksByAssignee(projectId))
+                .thenReturn(List.of(firstMemberTaskCount));
+        LocalDateTime activeDueDate = LocalDateTime.now().plusDays(1);
+        LocalDateTime doneDueDate = LocalDateTime.now().plusDays(2);
+        Task activeTask = task(100L, "대시보드 구현", 20L, activeDueDate);
+        Task doneTask = task(200L, "완료된 작업", 30L, doneDueDate);
+        when(taskRepository.findDueSoonTasks(
+                eq(projectId),
+                any(LocalDateTime.class),
+                any(LocalDateTime.class)
+        )).thenReturn(List.of(activeTask, doneTask));
 
         DashboardResponse response = dashboardService.getDashboard(projectId, email);
 
@@ -81,6 +105,22 @@ class DashboardServiceTest {
         assertEquals(1L, response.statusStats().get("진행중"));
         assertEquals(2L, response.statusStats().get("완료"));
         assertEquals(0L, response.statusStats().get("검토"));
+        assertEquals(2, response.assigneeStats().size());
+        assertEquals(1L, response.assigneeStats().get(0).assigneeId());
+        assertEquals("주민형", response.assigneeStats().get(0).assigneeName());
+        assertEquals(3L, response.assigneeStats().get(0).taskCount());
+        assertEquals(2L, response.assigneeStats().get(1).assigneeId());
+        assertEquals("한태우", response.assigneeStats().get(1).assigneeName());
+        assertEquals(0L, response.assigneeStats().get(1).taskCount());
+        assertEquals(1, response.dueSoonTasks().size());
+        assertEquals(100L, response.dueSoonTasks().get(0).taskId());
+        assertEquals("대시보드 구현", response.dueSoonTasks().get(0).title());
+        assertEquals(activeDueDate, response.dueSoonTasks().get(0).dueDate());
+
+        ArgumentCaptor<LocalDateTime> fromCaptor = ArgumentCaptor.forClass(LocalDateTime.class);
+        ArgumentCaptor<LocalDateTime> toCaptor = ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(taskRepository).findDueSoonTasks(eq(projectId), fromCaptor.capture(), toCaptor.capture());
+        assertEquals(fromCaptor.getValue().plusDays(3), toCaptor.getValue());
     }
 
     @Test
@@ -94,6 +134,13 @@ class DashboardServiceTest {
         when(projectMemberRepository.existsByProjectIdAndUserEmail(projectId, email)).thenReturn(true);
         when(statusRepository.findByProjectIdOrderByPosition(projectId)).thenReturn(List.of(done));
         when(taskRepository.countTasksByStatus(projectId)).thenReturn(List.of());
+        when(projectMemberRepository.findByProjectIdWithUser(projectId)).thenReturn(List.of());
+        when(taskRepository.countTasksByAssignee(projectId)).thenReturn(List.of());
+        when(taskRepository.findDueSoonTasks(
+                eq(projectId),
+                any(LocalDateTime.class),
+                any(LocalDateTime.class)
+        )).thenReturn(List.of());
 
         DashboardResponse response = dashboardService.getDashboard(projectId, email);
 
@@ -101,6 +148,8 @@ class DashboardServiceTest {
         assertEquals(0L, response.doneTasks());
         assertEquals(new BigDecimal("0.00"), response.progressRate());
         assertEquals(0L, response.statusStats().get("완료"));
+        assertEquals(List.of(), response.assigneeStats());
+        assertEquals(List.of(), response.dueSoonTasks());
     }
 
     @Test
@@ -147,5 +196,33 @@ class DashboardServiceTest {
         when(projection.getStatusId()).thenReturn(statusId);
         when(projection.getTaskCount()).thenReturn(count);
         return projection;
+    }
+
+    private ProjectMember projectMember(Long userId, String userName) {
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(userId);
+        when(user.getName()).thenReturn(userName);
+
+        ProjectMember projectMember = mock(ProjectMember.class);
+        when(projectMember.getUser()).thenReturn(user);
+        return projectMember;
+    }
+
+    private TaskRepository.AssigneeTaskCount assigneeTaskCount(Long assigneeId, long count) {
+        TaskRepository.AssigneeTaskCount projection = mock(TaskRepository.AssigneeTaskCount.class);
+        when(projection.getAssigneeId()).thenReturn(assigneeId);
+        when(projection.getTaskCount()).thenReturn(count);
+        return projection;
+    }
+
+    private Task task(Long id, String title, Long statusId, LocalDateTime dueDate) {
+        return Task.builder()
+                .id(id)
+                .projectId(1L)
+                .creatorId(1L)
+                .title(title)
+                .statusId(statusId)
+                .dueDate(dueDate)
+                .build();
     }
 }
