@@ -66,7 +66,6 @@ public class DashboardService {
 
         List<AssigneeStatResponse> assigneeStats = createAssigneeStats(projectId);
         List<DueSoonTaskResponse> dueSoonTasks = createDueSoonTasks(projectId, statuses);
-
         return new DashboardResponse(
                 totalTasks,
                 doneTasks,
@@ -108,7 +107,6 @@ public class DashboardService {
                 .map(DueSoonTaskResponse::from)
                 .toList();
     }
-
     private void validateProjectMember(Long projectId, String requesterEmail) {
         if (!projectRepository.existsById(projectId)) {
             throw new CustomException(HttpStatus.NOT_FOUND, "프로젝트를 찾을 수 없습니다.");

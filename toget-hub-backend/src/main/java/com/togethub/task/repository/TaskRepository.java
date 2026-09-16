@@ -42,7 +42,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
             @Param("from") LocalDate from,
             @Param("to") LocalDate to
     );
-
     interface StatusTaskCount {
         Long getStatusId();
         long getTaskCount();
