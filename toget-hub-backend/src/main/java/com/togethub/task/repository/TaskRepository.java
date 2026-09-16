@@ -5,7 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 
 public interface TaskRepository extends JpaRepository<Task, Long> {
@@ -39,8 +39,8 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
             """)
     List<Task> findDueSoonTasks(
             @Param("projectId") Long projectId,
-            @Param("from") LocalDateTime from,
-            @Param("to") LocalDateTime to
+            @Param("from") LocalDate from,
+            @Param("to") LocalDate to
     );
 
     interface StatusTaskCount {
@@ -52,4 +52,7 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
         Long getAssigneeId();
         long getTaskCount();
     }
+
+    // 특정 프로젝트 + 상태로 필터링된 태스크 목록 조회
+    List<Task> findByProjectIdAndStatusId(Long projectId, Long statusId);
 }

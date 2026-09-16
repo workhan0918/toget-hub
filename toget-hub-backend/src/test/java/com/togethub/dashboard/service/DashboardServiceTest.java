@@ -20,7 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -86,14 +86,14 @@ class DashboardServiceTest {
         TaskRepository.AssigneeTaskCount firstMemberTaskCount = assigneeTaskCount(1L, 3L);
         when(taskRepository.countTasksByAssignee(projectId))
                 .thenReturn(List.of(firstMemberTaskCount));
-        LocalDateTime activeDueDate = LocalDateTime.now().plusDays(1);
-        LocalDateTime doneDueDate = LocalDateTime.now().plusDays(2);
+        LocalDate activeDueDate = LocalDate.now().plusDays(1);
+        LocalDate doneDueDate = LocalDate.now().plusDays(2);
         Task activeTask = task(100L, "대시보드 구현", 20L, activeDueDate);
         Task doneTask = task(200L, "완료된 작업", 30L, doneDueDate);
         when(taskRepository.findDueSoonTasks(
                 eq(projectId),
-                any(LocalDateTime.class),
-                any(LocalDateTime.class)
+                any(LocalDate.class),
+                any(LocalDate.class)
         )).thenReturn(List.of(activeTask, doneTask));
 
         DashboardResponse response = dashboardService.getDashboard(projectId, email);
@@ -117,8 +117,8 @@ class DashboardServiceTest {
         assertEquals("대시보드 구현", response.dueSoonTasks().get(0).title());
         assertEquals(activeDueDate, response.dueSoonTasks().get(0).dueDate());
 
-        ArgumentCaptor<LocalDateTime> fromCaptor = ArgumentCaptor.forClass(LocalDateTime.class);
-        ArgumentCaptor<LocalDateTime> toCaptor = ArgumentCaptor.forClass(LocalDateTime.class);
+        ArgumentCaptor<LocalDate> fromCaptor = ArgumentCaptor.forClass(LocalDate.class);
+        ArgumentCaptor<LocalDate> toCaptor = ArgumentCaptor.forClass(LocalDate.class);
         verify(taskRepository).findDueSoonTasks(eq(projectId), fromCaptor.capture(), toCaptor.capture());
         assertEquals(fromCaptor.getValue().plusDays(3), toCaptor.getValue());
     }
@@ -138,8 +138,8 @@ class DashboardServiceTest {
         when(taskRepository.countTasksByAssignee(projectId)).thenReturn(List.of());
         when(taskRepository.findDueSoonTasks(
                 eq(projectId),
-                any(LocalDateTime.class),
-                any(LocalDateTime.class)
+                any(LocalDate.class),
+                any(LocalDate.class)
         )).thenReturn(List.of());
 
         DashboardResponse response = dashboardService.getDashboard(projectId, email);
@@ -215,7 +215,7 @@ class DashboardServiceTest {
         return projection;
     }
 
-    private Task task(Long id, String title, Long statusId, LocalDateTime dueDate) {
+    private Task task(Long id, String title, Long statusId, LocalDate dueDate) {
         return Task.builder()
                 .id(id)
                 .projectId(1L)

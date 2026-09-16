@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -96,8 +96,8 @@ public class DashboardService {
     }
 
     private List<DueSoonTaskResponse> createDueSoonTasks(Long projectId, List<Status> statuses) {
-        LocalDateTime from = LocalDateTime.now();
-        LocalDateTime to = from.plusDays(DUE_SOON_DAYS);
+        LocalDate from = LocalDate.now();
+        LocalDate to = from.plusDays(DUE_SOON_DAYS);
         Set<Long> doneStatusIds = statuses.stream()
                 .filter(this::isDoneStatus)
                 .map(Status::getId)

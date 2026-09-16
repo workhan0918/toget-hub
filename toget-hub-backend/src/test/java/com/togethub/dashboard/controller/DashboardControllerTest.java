@@ -13,7 +13,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -57,7 +57,7 @@ class DashboardControllerTest {
                                 new DueSoonTaskResponse(
                                         100L,
                                         "대시보드 구현",
-                                        LocalDateTime.of(2026, 9, 12, 18, 0)
+                                        LocalDate.of(2026, 9, 12)
                                 )
                         )
                 ));
@@ -77,7 +77,7 @@ class DashboardControllerTest {
                 .andExpect(jsonPath("$.assigneeStats[1].taskCount").value(0))
                 .andExpect(jsonPath("$.dueSoonTasks[0].taskId").value(100))
                 .andExpect(jsonPath("$.dueSoonTasks[0].title").value("대시보드 구현"))
-                .andExpect(jsonPath("$.dueSoonTasks[0].dueDate").value("2026-09-12 18:00:00"));
+                .andExpect(jsonPath("$.dueSoonTasks[0].dueDate").value("2026-09-12"));
 
         verify(dashboardService).getDashboard(projectId, "member@example.com");
     }
