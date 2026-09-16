@@ -1,0 +1,11 @@
+# Local Codex project instructions
+/AGENTS.md
+.gradle/
+.gradle-codex/
+
+# Local secrets for Gmail OAuth
+/json/
+credentials.json
+client_secret_*.json
+tokens/
+.env
