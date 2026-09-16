@@ -31,4 +31,5 @@ public interface WorkspaceMemberRepository extends JpaRepository<WorkspaceMember
     List<WorkspaceMember> findByWorkspacesId(Long workspaceId);
     Optional<WorkspaceMember> findByWorkspacesIdAndUserId(Long workspaceId, Long userId);
     boolean existsByWorkspacesIdAndUserId(Long workspaceId, Long userId);
+    boolean existsByWorkspacesIdAndUserEmailIgnoreCase(Long workspaceId, String email);
 }
