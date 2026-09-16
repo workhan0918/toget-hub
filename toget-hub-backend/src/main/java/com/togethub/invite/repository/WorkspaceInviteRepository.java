@@ -5,6 +5,7 @@ import com.togethub.invite.domain.WorkspaceInvite;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 public interface WorkspaceInviteRepository extends JpaRepository<WorkspaceInvite, Long> {
 
@@ -14,4 +15,6 @@ public interface WorkspaceInviteRepository extends JpaRepository<WorkspaceInvite
             InviteStatus status,
             LocalDateTime now
     );
+
+    Optional<WorkspaceInvite> findByToken(String token);
 }

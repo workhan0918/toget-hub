@@ -2,12 +2,15 @@ package com.togethub.invite.service;
 
 import com.togethub.auth.domain.User;
 import com.togethub.auth.repository.UserRepository;
+import com.togethub.common.domain.MemberRole;
 import com.togethub.common.exception.CustomException;
 import com.togethub.invite.domain.InviteStatus;
 import com.togethub.invite.domain.WorkspaceInvite;
 import com.togethub.invite.dto.request.InviteCreateRequest;
+import com.togethub.invite.dto.response.InviteAcceptResponse;
 import com.togethub.invite.dto.response.InviteCreateResponse;
 import com.togethub.invite.repository.WorkspaceInviteRepository;
+import com.togethub.workspaces.domain.WorkspaceMember;
 import com.togethub.workspaces.domain.Workspaces;
 import com.togethub.workspaces.repository.WorkspaceMemberRepository;
 import com.togethub.workspaces.repository.WorkspaceRepository;
@@ -99,6 +102,73 @@ public class InviteService {
         );
 
         return new InviteCreateResponse(inviteUrl, token, expiresAt);
+    }
+
+    // accept
+    @Transactional
+    public InviteAcceptResponse acceptInvitation(
+        String token,
+        String requesterEmail
+    ) {
+        WorkspaceInvite invitation = workspaceInviteRepository.findByToken(token)
+                .orElseThrow( () -> new CustomException(
+                        HttpStatus.NOT_FOUND,
+                        "초대 정보를 찾을 수 없습니다."
+                ));
+
+        if (invitation.getStatus() != InviteStatus.PENDING) {
+            throw new CustomException(
+                    HttpStatus.CONFLICT,
+                    "이미 처리된 초대링크입니다."
+            );
+        }
+
+        if (!invitation.getExpiresAt().isAfter(LocalDateTime.now())) {
+            throw new CustomException(
+                    HttpStatus.GONE,
+                    "만료된 초대링크입니다."
+            );
+        }
+
+        User user = userRepository.findByEmail(requesterEmail)
+                .orElseThrow(() -> new CustomException(
+                        HttpStatus.UNAUTHORIZED,
+                        "사용자를 찾을 수 없습니다."
+                ));
+
+        if (!invitation.getEmail().equalsIgnoreCase(user.getEmail())) {
+            throw new CustomException(
+                    HttpStatus.FORBIDDEN,
+                    "초대받은 사용자만 수락할 수 있습니다."
+            );
+        }
+
+        Workspaces workspace = invitation.getWorkspaces();
+
+        if (workspaceMemberRepository.existsByWorkspacesIdAndUserId(
+                workspace.getId(),
+                user.getId()
+        )) {
+            throw new CustomException(
+                    HttpStatus.CONFLICT,
+                    "이미 워크스페이스에 참여 중인 사용자입니다."
+            );
+        }
+
+        WorkspaceMember member = new WorkspaceMember(
+                invitation.getWorkspaces(),
+                user,
+                MemberRole.MEMBER
+        );
+
+        workspaceMemberRepository.save(member);
+        invitation.accept();
+
+        return new InviteAcceptResponse(
+                workspace.getId(),
+                workspace.getName(),
+                invitation.getStatus()
+        );
     }
 
     private void requireOwner(Workspaces workspace, String requesterEmail) {
