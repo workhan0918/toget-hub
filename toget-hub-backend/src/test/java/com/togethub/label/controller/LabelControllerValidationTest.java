@@ -1,0 +1,104 @@
+package com.togethub.label.controller;
+
+import com.togethub.auth.jwt.JwtTokenProvider;
+import com.togethub.common.config.SecurityConfig;
+import com.togethub.label.domain.LabelColor;
+import com.togethub.label.dto.request.LabelCreateRequest;
+import com.togethub.label.service.LabelService;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.ObjectMapper;
+
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(LabelController.class)
+@Import(SecurityConfig.class)
+class LabelControllerValidationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @MockitoBean
+    private LabelService labelService;
+
+    @MockitoBean
+    private JwtTokenProvider jwtTokenProvider;
+
+    @Test
+    @WithMockUser(username = "member@test.com")
+    @DisplayName("라벨 생성 실패 - 이름이 공백이다")
+    void create_blankName() throws Exception {
+        LabelCreateRequest request = new LabelCreateRequest("", LabelColor.RED);
+
+        mockMvc.perform(post("/api/v1/projects/{projectId}/labels", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.errors.name")
+                        .value("라벨 이름은 필수입니다."));
+
+        verifyNoInteractions(labelService);
+    }
+
+    @Test
+    @WithMockUser(username = "member@test.com")
+    @DisplayName("라벨 생성 실패 - 이름이 50자를 초과한다")
+    void create_nameTooLong() throws Exception {
+        LabelCreateRequest request = new LabelCreateRequest("가".repeat(51), LabelColor.RED);
+
+        mockMvc.perform(post("/api/v1/projects/{projectId}/labels", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.errors.name")
+                        .value("라벨 이름은 50자 이하여야 합니다."));
+
+        verifyNoInteractions(labelService);
+    }
+
+    @Test
+    @WithMockUser(username = "member@test.com")
+    @DisplayName("라벨 생성 실패 - 색상이 없다")
+    void create_missingColor() throws Exception {
+        String requestJson = "{\"name\":\"긴급\"}";
+
+        mockMvc.perform(post("/api/v1/projects/{projectId}/labels", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.errors.color")
+                        .value("라벨 색상은 필수입니다."));
+
+        verifyNoInteractions(labelService);
+    }
+
+    @Test
+    @WithMockUser(username = "member@test.com")
+    @DisplayName("라벨 생성 실패 - 정의되지 않은 색상이다")
+    void create_invalidColor() throws Exception {
+        String requestJson = "{\"name\":\"긴급\",\"color\":\"NEON\"}";
+
+        mockMvc.perform(post("/api/v1/projects/{projectId}/labels", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(labelService);
+    }
+}
