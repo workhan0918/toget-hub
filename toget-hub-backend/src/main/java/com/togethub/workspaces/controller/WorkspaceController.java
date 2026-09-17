@@ -27,7 +27,7 @@ public class WorkspaceController {
     public ResponseEntity<WorkspaceResponse> create(
             @Valid @RequestBody WorkspaceCreateRequest request,
             Authentication authentication
-            ) {
+    ) {
         WorkspaceResponse response = workspaceService.create(authentication.getName(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -81,6 +81,21 @@ public class WorkspaceController {
                 authentication.getName()
         );
 
+        return ResponseEntity.noContent().build();
+    }
+
+    // 멤버 추방
+    @DeleteMapping("/{workspaceId}/members/{userId}")
+    public ResponseEntity<Void> deleteMember(
+            @PathVariable Long workspaceId,
+            @PathVariable Long userId,
+            Authentication authentication
+    ) {
+        workspaceService.removeMember(
+                workspaceId,
+                userId,
+                authentication.getName()
+        );
         return ResponseEntity.noContent().build();
     }
 }

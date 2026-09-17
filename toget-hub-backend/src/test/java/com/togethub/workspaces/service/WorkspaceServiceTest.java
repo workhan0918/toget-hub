@@ -3,6 +3,9 @@ package com.togethub.workspaces.service;
 import com.togethub.auth.domain.User;
 import com.togethub.auth.repository.UserRepository;
 import com.togethub.common.domain.MemberRole;
+import com.togethub.common.exception.CustomException;
+import com.togethub.project.domain.ProjectMember;
+import com.togethub.project.repository.ProjectMemberRepository;
 import com.togethub.project.repository.ProjectRepository;
 import com.togethub.workspaces.domain.WorkspaceMember;
 import com.togethub.workspaces.domain.Workspaces;
@@ -20,17 +23,15 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class WorkspaceServiceTest {
@@ -46,6 +47,9 @@ class WorkspaceServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private ProjectMemberRepository projectMemberRepository;
 
     @InjectMocks
     private WorkspaceService workspaceService;
@@ -307,5 +311,169 @@ class WorkspaceServiceTest {
         verify(workspaceMemberRepository).findByWorkspacesId(workspaceId);
         verify(workspaceMemberRepository).deleteAll(members);
         verify(workspaceRepository).delete(workspace);
+    }
+
+    @Test
+    @DisplayName("OWNER가 MEMBER를 정상 추방")
+    void removeMember_success() {
+        // given
+        Long workspaceId = 10L;
+        Long targetUserId = 2L;
+        String ownerEmail = "owner@test.com";
+
+        User owner = mock(User.class);
+        Workspaces workspace = mock(Workspaces.class);
+        WorkspaceMember targetMember = mock(WorkspaceMember.class);
+        ProjectMember projectMember = mock(ProjectMember.class);
+
+        List<ProjectMember> projectMembers = List.of(projectMember);
+
+        // 1. 워크스페이스가 존재한다.
+        when(workspaceRepository.findById(workspaceId))
+                .thenReturn(Optional.of(workspace));
+
+        // 2. 요청자는 OWNER
+        when(workspace.getOwner()).thenReturn(owner);
+        when(owner.getEmail()).thenReturn(ownerEmail);
+        when(owner.getId()).thenReturn(1L);
+
+        // 3. 추방 대상이 워크스페이스 멤버로 존재한다.
+        when(workspaceMemberRepository
+                .findByWorkspacesIdAndUserId(workspaceId, targetUserId))
+                .thenReturn(Optional.of(targetMember));
+
+        // 4. 대상 사용자가 가입한 하위 프로젝트 멤버 정보가 존재한다.
+        when(projectMemberRepository
+                .findAllByProjectWorkspaceIdAndUserId(
+                        workspaceId,
+                        targetUserId
+                ))
+                .thenReturn(projectMembers);
+        // when
+        workspaceService.removeMember(
+                workspaceId,
+                targetUserId,
+                ownerEmail
+        );
+
+        // then
+        verify(projectMemberRepository)
+                .deleteAll(projectMembers);
+        verify(workspaceMemberRepository)
+                .delete(targetMember);
+
+    }
+
+    @Test
+    @DisplayName("MEMBER가 추방 요청 403 반환")
+    void removeMember_failed() {
+        // given
+        Long workspaceId = 10L;
+        Long targetUserId = 2L;
+
+        String ownerEmail = "owner@test.com";
+        String requesterEmail = "member@test.com";
+
+        User owner = mock(User.class);
+        Workspaces workspace = mock(Workspaces.class);
+
+        // 1. 워크스페이스가 존재한다.
+        when(workspaceRepository.findById(workspaceId))
+                .thenReturn(Optional.of(workspace));
+        // 2. 요청자는 MEMBER
+        when(workspace.getOwner()).thenReturn(owner);
+        when(owner.getEmail()).thenReturn(ownerEmail);
+
+        // when
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> workspaceService.removeMember(
+                        workspaceId,
+                        targetUserId,
+                        requesterEmail
+                )
+        );
+
+        // then
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+
+        verifyNoInteractions(projectMemberRepository);
+
+        verify(workspaceMemberRepository, never())
+                .delete(any(WorkspaceMember.class));
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 워크스페이스 멤버를 추방 404")
+    void removeMember_notFound() {
+        // given
+        Long workspaceId = 10L;
+        Long targetUserId = 999L;
+        String ownerEmail = "owner@test.com";
+
+        User owner = mock(User.class);
+        Workspaces workspace = mock(Workspaces.class);
+
+        when(workspaceRepository.findById(workspaceId))
+                .thenReturn(Optional.of(workspace));
+
+        when(workspace.getOwner()).thenReturn(owner);
+        when(owner.getEmail()).thenReturn(ownerEmail);
+
+        when(workspaceMemberRepository
+                .findByWorkspacesIdAndUserId(workspaceId, targetUserId))
+                .thenReturn(Optional.empty());
+
+        // when
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> workspaceService.removeMember(
+                        workspaceId,
+                        targetUserId,
+                        ownerEmail
+                )
+        );
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        verifyNoInteractions(projectMemberRepository);
+        verify(workspaceMemberRepository, never())
+                .delete(any(WorkspaceMember.class));
+    }
+
+    @Test
+    @DisplayName("OWNER가 자기 자신을 추방하면 409를 반환한다")
+    void removeMember_ownerSelfRemoved() {
+        Long workspaceId = 10L;
+        Long ownerId = 1L;
+        String ownerEmail = "owner@test.com";
+
+        User owner = mock(User.class);
+        Workspaces workspace = mock(Workspaces.class);
+        WorkspaceMember ownerMember = mock(WorkspaceMember.class);
+
+        when(workspaceRepository.findById(workspaceId))
+                .thenReturn(Optional.of(workspace));
+
+        when(workspace.getOwner()).thenReturn(owner);
+        when(owner.getEmail()).thenReturn(ownerEmail);
+        when(owner.getId()).thenReturn(ownerId);
+
+        when(workspaceMemberRepository
+                .findByWorkspacesIdAndUserId(workspaceId, ownerId))
+                .thenReturn(Optional.of(ownerMember));
+
+        // when
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> workspaceService.removeMember(
+                        workspaceId,
+                        ownerId,
+                        ownerEmail
+                )
+        );
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatus());
+        verifyNoInteractions(projectMemberRepository);
+        verify(workspaceMemberRepository, never())
+                .delete(any(WorkspaceMember.class));
     }
 }

@@ -4,9 +4,10 @@ import com.togethub.auth.domain.User;
 import com.togethub.auth.repository.UserRepository;
 import com.togethub.common.domain.MemberRole;
 import com.togethub.common.exception.CustomException;
+import com.togethub.project.repository.ProjectMemberRepository;
 import com.togethub.project.repository.ProjectRepository;
-import com.togethub.workspaces.domain.Workspaces;
 import com.togethub.workspaces.domain.WorkspaceMember;
+import com.togethub.workspaces.domain.Workspaces;
 import com.togethub.workspaces.dto.request.WorkSpaceUpdateRequest;
 import com.togethub.workspaces.dto.request.WorkspaceCreateRequest;
 import com.togethub.workspaces.dto.response.WorkspaceDetailResponse;
@@ -30,6 +31,7 @@ public class WorkspaceService {
     private final WorkspaceMemberRepository workspaceMemberRepository;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
+    private final ProjectMemberRepository projectMemberRepository;
 
     // WORK-01
     @Transactional
@@ -104,6 +106,40 @@ public class WorkspaceService {
         if (!workspaceMemberRepository.existsByWorkspacesIdAndUserId(workspaceId, userId)) {
             throw new CustomException(HttpStatus.FORBIDDEN, "워크스페이스 멤버만 조회할 수 있습니다.");
         }
+    }
+
+    // 멤버 추방
+    @Transactional
+    public void removeMember(
+            Long workspaceId,
+            Long targetUserId,
+            String requesterEmail) {
+
+        Workspaces workspaces = getWorkspace(workspaceId);
+        requireOwner(workspaces, requesterEmail);
+
+        WorkspaceMember targetMember = workspaceMemberRepository
+                .findByWorkspacesIdAndUserId(workspaceId, targetUserId)
+                .orElseThrow(() -> new CustomException(
+                        HttpStatus.NOT_FOUND,
+                        "워크스페이스 멤버를 찾을 수 없습니다."
+                ));
+
+        if (workspaces.getOwner().getId().equals(targetUserId)) {
+            throw new CustomException(
+                    HttpStatus.CONFLICT,
+                    "워크스페이스 소유자는 추방할 수 없습니다."
+            );
+        }
+
+        projectMemberRepository.deleteAll(
+                projectMemberRepository.findAllByProjectWorkspaceIdAndUserId(
+                        workspaceId,
+                        targetUserId
+                )
+        );
+
+        workspaceMemberRepository.delete(targetMember);
     }
 
     // 권한 확인 메소드

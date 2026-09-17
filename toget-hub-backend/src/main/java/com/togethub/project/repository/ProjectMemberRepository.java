@@ -22,4 +22,9 @@ public interface ProjectMemberRepository extends JpaRepository<ProjectMember, Lo
             order by pm.joinedAt asc, pm.id asc
             """)
     List<ProjectMember> findByProjectIdWithUser(@Param("projectId") Long projectId);
+
+    List<ProjectMember> findAllByProjectWorkspaceIdAndUserId(
+            Long workspaceId,
+            Long userId
+    );
 }
