@@ -145,6 +145,8 @@ class LabelControllerTest {
 
         Label label = new Label(project, "기존 이름", LabelColor.RED);
 
+        when(projectRepository.findById(projectId))
+                .thenReturn(Optional.of(project));
         when(labelRepository.findById(labelId))
                 .thenReturn(Optional.of(label));
         when(projectMemberRepository.existsByProjectIdAndUserEmail(projectId, memberEmail))
@@ -177,6 +179,8 @@ class LabelControllerTest {
 
         Label label = new Label(project, "기존 이름", LabelColor.RED);
 
+        when(projectRepository.findById(projectId))
+                .thenReturn(Optional.of(project));
         when(labelRepository.findById(labelId))
                 .thenReturn(Optional.of(label));
         when(projectMemberRepository.existsByProjectIdAndUserEmail(projectId, outsiderEmail))
@@ -204,6 +208,10 @@ class LabelControllerTest {
         Long labelId = 999L;
         String memberEmail = "member@test.com";
 
+        Project project = mock(Project.class);
+
+        when(projectRepository.findById(projectId))
+                .thenReturn(Optional.of(project));
         when(labelRepository.findById(labelId))
                 .thenReturn(Optional.empty());
 
@@ -220,6 +228,31 @@ class LabelControllerTest {
     }
 
     @Test
+    @DisplayName("LABEL-017 존재하지 않는 프로젝트면 라벨을 수정할 수 없다")
+    void rejectUpdateWhenProjectNotFound() {
+        // given
+        Long projectId = 999L;
+        Long labelId = 1L;
+        String memberEmail = "member@test.com";
+
+        when(projectRepository.findById(projectId))
+                .thenReturn(Optional.empty());
+
+        LabelUpdateRequest request = new LabelUpdateRequest("긴급", LabelColor.BLUE);
+
+        // when
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> labelService.update(projectId, labelId, memberEmail, request)
+        );
+
+        // then
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        assertEquals("프로젝트를 찾을 수 없습니다.", exception.getMessage());
+        verify(labelRepository, never()).findById(labelId);
+    }
+
+    @Test
     @DisplayName("LABEL-03 다른 프로젝트 소속 라벨이면 수정할 수 없다")
     void rejectUpdateWhenLabelBelongsToAnotherProject() {
         // given
@@ -228,11 +261,15 @@ class LabelControllerTest {
         Long labelId = 1L;
         String memberEmail = "member@test.com";
 
+        Project project = mock(Project.class);
+
         Project otherProject = mock(Project.class);
         when(otherProject.getId()).thenReturn(otherProjectId);
 
         Label label = new Label(otherProject, "기존 이름", LabelColor.RED);
 
+        when(projectRepository.findById(projectId))
+                .thenReturn(Optional.of(project));
         when(labelRepository.findById(labelId))
                 .thenReturn(Optional.of(label));
 

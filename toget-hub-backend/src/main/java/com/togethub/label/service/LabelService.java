@@ -40,6 +40,7 @@ public class LabelService {
     // LABEL-03 라벨 수정
     @Transactional
     public LabelResponse update(Long projectId, Long labelId, String requesterEmail, LabelUpdateRequest request) {
+        getProject(projectId);
         Label label = findLabelInProjectOrThrow(projectId, labelId);
 
         if (!projectMemberRepository.existsByProjectIdAndUserEmail(projectId, requesterEmail)) {
