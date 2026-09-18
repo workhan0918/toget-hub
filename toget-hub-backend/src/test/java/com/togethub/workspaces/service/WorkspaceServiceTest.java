@@ -314,7 +314,7 @@ class WorkspaceServiceTest {
     }
 
     @Test
-    @DisplayName("OWNER가 MEMBER를 정상 추방")
+    @DisplayName("WM-02 OWNER가 MEMBER를 정상 추방")
     void removeMember_success() {
         // given
         Long workspaceId = 10L;
@@ -365,7 +365,7 @@ class WorkspaceServiceTest {
     }
 
     @Test
-    @DisplayName("MEMBER가 추방 요청 403 반환")
+    @DisplayName("WM-02 MEMBER가 추방 요청 403 반환")
     void removeMember_failed() {
         // given
         Long workspaceId = 10L;
@@ -404,7 +404,7 @@ class WorkspaceServiceTest {
     }
 
     @Test
-    @DisplayName("존재하지 않는 워크스페이스 멤버를 추방 404")
+    @DisplayName("WM-02 존재하지 않는 워크스페이스 멤버를 추방 404")
     void removeMember_notFound() {
         // given
         Long workspaceId = 10L;
@@ -440,7 +440,7 @@ class WorkspaceServiceTest {
     }
 
     @Test
-    @DisplayName("OWNER가 자기 자신을 추방하면 409를 반환한다")
+    @DisplayName("WM-02 OWNER가 자기 자신을 추방하면 409를 반환한다")
     void removeMember_ownerSelfRemoved() {
         Long workspaceId = 10L;
         Long ownerId = 1L;
