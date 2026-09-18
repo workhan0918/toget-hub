@@ -108,7 +108,7 @@ public class WorkspaceService {
         }
     }
 
-    // 멤버 추방
+    // WM-02 멤버 추방
     @Transactional
     public void removeMember(
             Long workspaceId,

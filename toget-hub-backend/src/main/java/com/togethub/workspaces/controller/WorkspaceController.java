@@ -84,7 +84,7 @@ public class WorkspaceController {
         return ResponseEntity.noContent().build();
     }
 
-    // 멤버 추방
+    // WM-02 멤버 추방
     @DeleteMapping("/{workspaceId}/members/{userId}")
     public ResponseEntity<Void> deleteMember(
             @PathVariable Long workspaceId,
