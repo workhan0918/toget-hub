@@ -20,7 +20,6 @@ import com.togethub.task.repository.TaskRepository;
 import com.togethub.workspaces.domain.Workspaces;
 import com.togethub.workspaces.repository.WorkspaceMemberRepository;
 import com.togethub.workspaces.repository.WorkspaceRepository;
-import org.hibernate.jdbc.Work;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -58,9 +57,6 @@ class ProjectControllerTest {
 
     @Mock
     private TaskRepository taskRepository;
-
-    @Mock
-    private CommentRepository repository;
 
     @Mock
     private UserRepository userRepository;
@@ -368,6 +364,79 @@ class ProjectControllerTest {
 
         // then
         assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+    }
+
+    @Test
+    @DisplayName("PROJ-05 워크스페이스 멤버는 프로젝트 목록을 조회할 수 있다")
+    void getProjectsByWorkspaceMember() {
+        Long workspaceId = 10L;
+        String memberEmail = "member@test.com";
+        User member = mock(User.class);
+        User owner = mock(User.class);
+        Workspaces workspace = mock(Workspaces.class);
+        Project project = new Project(workspace, "프로젝트", "설명", owner);
+
+        when(userRepository.findByEmail(memberEmail)).thenReturn(Optional.of(member));
+        when(member.getId()).thenReturn(2L);
+        when(workspaceRepository.findById(workspaceId)).thenReturn(Optional.of(workspace));
+        when(workspace.getId()).thenReturn(workspaceId);
+        when(workspaceMemberRepository.existsByWorkspacesIdAndUserId(workspaceId, 2L))
+                .thenReturn(true);
+        when(projectRepository.findByWorkspaceId(workspaceId)).thenReturn(List.of(project));
+        when(owner.getId()).thenReturn(1L);
+        when(owner.getName()).thenReturn("소유자");
+
+        List<ProjectResponse> response = projectService.getByWorkspace(workspaceId, memberEmail);
+
+        assertEquals(1, response.size());
+        assertEquals("프로젝트", response.get(0).name());
+        verify(projectRepository).findByWorkspaceId(workspaceId);
+    }
+
+    @Test
+    @DisplayName("PROJ-08 워크스페이스 비멤버는 프로젝트 목록을 조회할 수 없다")
+    void rejectProjectListByNonWorkspaceMember() {
+        Long workspaceId = 10L;
+        String outsiderEmail = "outsider@test.com";
+        User outsider = mock(User.class);
+        Workspaces workspace = mock(Workspaces.class);
+
+        when(userRepository.findByEmail(outsiderEmail)).thenReturn(Optional.of(outsider));
+        when(outsider.getId()).thenReturn(3L);
+        when(workspaceRepository.findById(workspaceId)).thenReturn(Optional.of(workspace));
+        when(workspaceMemberRepository.existsByWorkspacesIdAndUserId(workspaceId, 3L))
+                .thenReturn(false);
+
+        CustomException exception = assertThrows(CustomException.class,
+                () -> projectService.getByWorkspace(workspaceId, outsiderEmail));
+
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+        verify(projectRepository, never()).findByWorkspaceId(any());
+    }
+
+    @Test
+    @DisplayName("PROJ-07 워크스페이스 MEMBER는 프로젝트를 생성할 수 없다")
+    void rejectCreateByWorkspaceMember() {
+        Long workspaceId = 10L;
+        String memberEmail = "member@test.com";
+        User owner = mock(User.class);
+        User member = mock(User.class);
+        Workspaces workspace = mock(Workspaces.class);
+
+        when(workspaceRepository.findById(workspaceId)).thenReturn(Optional.of(workspace));
+        when(userRepository.findByEmail(memberEmail)).thenReturn(Optional.of(member));
+        when(owner.getEmail()).thenReturn("owner@test.com");
+        when(workspace.getOwner()).thenReturn(owner);
+
+        CustomException exception = assertThrows(CustomException.class,
+                () -> projectService.create(
+                        workspaceId,
+                        memberEmail,
+                        new ProjectCreateRequest("프로젝트", "설명")
+                ));
+
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+        verify(projectRepository, never()).save(any(Project.class));
     }
 
 }
