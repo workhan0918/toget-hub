@@ -133,7 +133,7 @@ class LabelControllerTest {
     }
 
     @Test
-    @DisplayName("LABEL-02 프로젝트 멤버는 라벨의 이름과 색상을 수정할 수 있다")
+    @DisplayName("LABEL-03 프로젝트 멤버는 라벨의 이름과 색상을 수정할 수 있다")
     void update() {
         // given
         Long projectId = 100L;
@@ -165,7 +165,7 @@ class LabelControllerTest {
     }
 
     @Test
-    @DisplayName("LABEL-02 프로젝트 멤버가 아니면 라벨을 수정할 수 없다")
+    @DisplayName("LABEL-03 프로젝트 멤버가 아니면 라벨을 수정할 수 없다")
     void rejectUpdateByNonMember() {
         // given
         Long projectId = 100L;
@@ -197,7 +197,7 @@ class LabelControllerTest {
     }
 
     @Test
-    @DisplayName("LABEL-02 존재하지 않는 라벨이면 수정할 수 없다")
+    @DisplayName("LABEL-03 존재하지 않는 라벨이면 수정할 수 없다")
     void rejectUpdateWhenLabelNotFound() {
         // given
         Long projectId = 100L;
@@ -220,7 +220,7 @@ class LabelControllerTest {
     }
 
     @Test
-    @DisplayName("LABEL-02 다른 프로젝트 소속 라벨이면 수정할 수 없다")
+    @DisplayName("LABEL-03 다른 프로젝트 소속 라벨이면 수정할 수 없다")
     void rejectUpdateWhenLabelBelongsToAnotherProject() {
         // given
         Long projectId = 100L;

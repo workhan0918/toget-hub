@@ -37,7 +37,7 @@ public class LabelService {
         return LabelResponse.from(labelRepository.save(label));
     }
 
-    // LABEL-02 라벨 수정
+    // LABEL-03 라벨 수정
     @Transactional
     public LabelResponse update(Long projectId, Long labelId, String requesterEmail, LabelUpdateRequest request) {
         Label label = findLabelInProjectOrThrow(projectId, labelId);

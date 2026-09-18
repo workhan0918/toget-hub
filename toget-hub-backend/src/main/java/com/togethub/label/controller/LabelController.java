@@ -34,7 +34,7 @@ public class LabelController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    // LABEL-02 라벨 수정
+    // LABEL-03 라벨 수정
     @PutMapping("/{labelId}")
     public ResponseEntity<LabelResponse> update(
             @PathVariable Long projectId,
