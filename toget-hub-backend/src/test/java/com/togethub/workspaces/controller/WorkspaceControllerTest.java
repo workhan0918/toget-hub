@@ -188,4 +188,26 @@ class WorkspaceControllerTest {
 
         verifyNoInteractions(workspaceService);
     }
+
+    @Test
+    @WithMockUser(username = OWNER_EMAIL)
+    @DisplayName("WM-02 워크스페이스 멤버를 추방하면 204 반환")
+    void removeMember() throws Exception {
+        // given
+        Long workspaceId = 1L;
+        Long targetUserId = 20L;
+
+        // when & then
+        mockMvc.perform(delete("/api/v1/workspaces/{workspaceId}/members/{userId}",
+                        workspaceId,
+                        targetUserId
+                ))
+                .andExpect(status().isNoContent());
+
+        verify(workspaceService).removeMember(
+                workspaceId,
+                targetUserId,
+                OWNER_EMAIL
+        );
+    }
 }
