@@ -191,7 +191,7 @@ class WorkspaceControllerTest {
 
     @Test
     @WithMockUser(username = OWNER_EMAIL)
-    @DisplayName("INV-03 워크스페이스 멤버를 추방하면 204 반환")
+    @DisplayName("WM-02 워크스페이스 멤버를 추방하면 204 반환")
     void removeMember() throws Exception {
         // given
         Long workspaceId = 1L;
