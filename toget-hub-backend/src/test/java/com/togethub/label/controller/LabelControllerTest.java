@@ -4,6 +4,7 @@ import com.togethub.common.exception.CustomException;
 import com.togethub.label.domain.Label;
 import com.togethub.label.domain.LabelColor;
 import com.togethub.label.dto.request.LabelCreateRequest;
+import com.togethub.label.dto.request.LabelUpdateRequest;
 import com.togethub.label.dto.response.LabelResponse;
 import com.togethub.label.repository.LabelRepository;
 import com.togethub.label.service.LabelService;
@@ -129,5 +130,121 @@ class LabelControllerTest {
         // then
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
         verify(labelRepository, never()).save(any(Label.class));
+    }
+
+    @Test
+    @DisplayName("LABEL-02 프로젝트 멤버는 라벨의 이름과 색상을 수정할 수 있다")
+    void update() {
+        // given
+        Long projectId = 100L;
+        Long labelId = 1L;
+        String memberEmail = "member@test.com";
+
+        Project project = mock(Project.class);
+        when(project.getId()).thenReturn(projectId);
+
+        Label label = new Label(project, "기존 이름", LabelColor.RED);
+
+        when(labelRepository.findById(labelId))
+                .thenReturn(Optional.of(label));
+        when(projectMemberRepository.existsByProjectIdAndUserEmail(projectId, memberEmail))
+                .thenReturn(true);
+
+        LabelUpdateRequest request = new LabelUpdateRequest("긴급", LabelColor.BLUE);
+
+        // when
+        LabelResponse response = labelService.update(projectId, labelId, memberEmail, request);
+
+        // then
+        assertEquals("긴급", label.getName());
+        assertEquals(LabelColor.BLUE, label.getColor());
+
+        assertEquals("긴급", response.name());
+        assertEquals(LabelColor.BLUE, response.color());
+        assertEquals("#3B82F6", response.colorHex());
+    }
+
+    @Test
+    @DisplayName("LABEL-02 프로젝트 멤버가 아니면 라벨을 수정할 수 없다")
+    void rejectUpdateByNonMember() {
+        // given
+        Long projectId = 100L;
+        Long labelId = 1L;
+        String outsiderEmail = "outsider@test.com";
+
+        Project project = mock(Project.class);
+        when(project.getId()).thenReturn(projectId);
+
+        Label label = new Label(project, "기존 이름", LabelColor.RED);
+
+        when(labelRepository.findById(labelId))
+                .thenReturn(Optional.of(label));
+        when(projectMemberRepository.existsByProjectIdAndUserEmail(projectId, outsiderEmail))
+                .thenReturn(false);
+
+        LabelUpdateRequest request = new LabelUpdateRequest("긴급", LabelColor.BLUE);
+
+        // when
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> labelService.update(projectId, labelId, outsiderEmail, request)
+        );
+
+        // then
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+        assertEquals("기존 이름", label.getName());
+        assertEquals(LabelColor.RED, label.getColor());
+    }
+
+    @Test
+    @DisplayName("LABEL-02 존재하지 않는 라벨이면 수정할 수 없다")
+    void rejectUpdateWhenLabelNotFound() {
+        // given
+        Long projectId = 100L;
+        Long labelId = 999L;
+        String memberEmail = "member@test.com";
+
+        when(labelRepository.findById(labelId))
+                .thenReturn(Optional.empty());
+
+        LabelUpdateRequest request = new LabelUpdateRequest("긴급", LabelColor.BLUE);
+
+        // when
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> labelService.update(projectId, labelId, memberEmail, request)
+        );
+
+        // then
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+    }
+
+    @Test
+    @DisplayName("LABEL-02 다른 프로젝트 소속 라벨이면 수정할 수 없다")
+    void rejectUpdateWhenLabelBelongsToAnotherProject() {
+        // given
+        Long projectId = 100L;
+        Long otherProjectId = 200L;
+        Long labelId = 1L;
+        String memberEmail = "member@test.com";
+
+        Project otherProject = mock(Project.class);
+        when(otherProject.getId()).thenReturn(otherProjectId);
+
+        Label label = new Label(otherProject, "기존 이름", LabelColor.RED);
+
+        when(labelRepository.findById(labelId))
+                .thenReturn(Optional.of(label));
+
+        LabelUpdateRequest request = new LabelUpdateRequest("긴급", LabelColor.BLUE);
+
+        // when
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> labelService.update(projectId, labelId, memberEmail, request)
+        );
+
+        // then
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
     }
 }
