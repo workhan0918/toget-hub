@@ -9,5 +9,6 @@ import java.util.Optional;
 public interface StatusRepository extends JpaRepository<Status, Long> {
     List<Status> findByProjectIdOrderByPosition(Long projectId);
     Optional<Status> findFirstByProjectIdOrderByIdAsc(Long projectId);
+    Optional<Status> findFirstByProjectIdAndNameOrderByIdAsc(Long projectId, String name);
     boolean existsByIdAndProjectId(Long id, Long projectId);
 }

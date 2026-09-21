@@ -22,17 +22,17 @@ public class TaskController {
 
     private final TaskService taskService;
 
-    // B-06
+    // TK-01
     @PostMapping
     public ResponseEntity<TaskResponse> createTask(
             @PathVariable Long projectId,
-            @RequestHeader(value = "X-USER-ID", defaultValue = "1") Long creatorId,
-            @Valid @RequestBody TaskCreateRequest request
+            @Valid @RequestBody TaskCreateRequest request,
+            Authentication authentication
     ) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(taskService.createTask(projectId, creatorId, request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(taskService.createTask(projectId, authentication.getName(), request));
     }
 
-    // B-08
+    // TK-03
     @GetMapping("/{taskId}")
     public ResponseEntity<TaskDetailResponse> getTask(
             @PathVariable Long projectId,
@@ -42,44 +42,46 @@ public class TaskController {
         return ResponseEntity.ok(taskService.getTask(projectId, taskId, authentication.getName()));
     }
 
-    // B-07
+    // TK-02
     @GetMapping
     public ResponseEntity<List<TaskResponse>> getTasksByProject(
             @PathVariable Long projectId,
-            @RequestParam(required = false) Long status,
+            @RequestParam(required = false) String status,
             Authentication authentication
     ) {
         return ResponseEntity.ok(taskService.getTasksByProject(projectId, status, authentication.getName()));
     }
 
-    // B-09
+    // TK-04
     @PutMapping("/{taskId}")
     public ResponseEntity<TaskResponse> updateTask(
             @PathVariable Long projectId,
             @PathVariable Long taskId,
-            @Valid @RequestBody TaskUpdateRequest request
+            @Valid @RequestBody TaskUpdateRequest request,
+            Authentication authentication
     ) {
-        return ResponseEntity.ok(taskService.updateTask(projectId, taskId, request));
+        return ResponseEntity.ok(taskService.updateTask(projectId, taskId, authentication.getName(), request));
     }
 
-    // B-10
+    // TK-05
     @PatchMapping("/{taskId}/status")
     public ResponseEntity<TaskResponse> changeStatus(
             @PathVariable Long projectId,
             @PathVariable Long taskId,
-            @Valid @RequestBody TaskStatusUpdateRequest request
+            @Valid @RequestBody TaskStatusUpdateRequest request,
+            Authentication authentication
     ) {
-        return ResponseEntity.ok(taskService.changeStatus(projectId, taskId, request));
+        return ResponseEntity.ok(taskService.changeStatus(projectId, taskId, authentication.getName(), request));
     }
 
-    // B-11
+    // TK-06
     @DeleteMapping("/{taskId}")
     public ResponseEntity<Void> deleteTask(
             @PathVariable Long projectId,
             @PathVariable Long taskId,
-            @RequestHeader(value = "X-USER-ID", defaultValue = "1") Long requesterId
+            Authentication authentication
     ) {
-        taskService.deleteTask(projectId, taskId, requesterId);
+        taskService.deleteTask(projectId, taskId, authentication.getName());
         return ResponseEntity.noContent().build();
     }
 }

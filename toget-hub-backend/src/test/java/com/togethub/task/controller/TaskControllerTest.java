@@ -70,11 +70,10 @@ class TaskControllerTest {
                 .dueDate(LocalDate.now())
                 .build();
 
-        Mockito.when(taskService.createTask(eq(projectId), eq(1L), ArgumentMatchers.any(TaskCreateRequest.class))).thenReturn(response);
+        Mockito.when(taskService.createTask(eq(projectId), anyString(), ArgumentMatchers.any(TaskCreateRequest.class))).thenReturn(response);
 
         // when & then
         mockMvc.perform(post("/api/v1/projects/{projectId}/tasks", projectId)
-                        .header("X-USER-ID", 1L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -180,7 +179,7 @@ class TaskControllerTest {
                 .dueDate(LocalDate.now())
                 .build();
 
-        Mockito.when(taskService.updateTask(eq(projectId), eq(taskId), ArgumentMatchers.any(TaskUpdateRequest.class))).thenReturn(response);
+        Mockito.when(taskService.updateTask(eq(projectId), eq(taskId), anyString(), ArgumentMatchers.any(TaskUpdateRequest.class))).thenReturn(response);
 
         // when & then
         mockMvc.perform(put("/api/v1/projects/{projectId}/tasks/{taskId}", projectId, taskId)
@@ -198,11 +197,10 @@ class TaskControllerTest {
         // given
         Long projectId = 100L;
         Long taskId = 1L;
-        Mockito.doNothing().when(taskService).deleteTask(eq(projectId), eq(taskId), eq(1L));
+        Mockito.doNothing().when(taskService).deleteTask(eq(projectId), eq(taskId), anyString());
 
         // when & then
-        mockMvc.perform(delete("/api/v1/projects/{projectId}/tasks/{taskId}", projectId, taskId)
-                        .header("X-USER-ID", 1L))
+        mockMvc.perform(delete("/api/v1/projects/{projectId}/tasks/{taskId}", projectId, taskId))
                 .andExpect(status().isNoContent());
     }
 
@@ -213,7 +211,7 @@ class TaskControllerTest {
         // given
         Long projectId = 100L;
         Long taskId = 1L;
-        TaskStatusUpdateRequest request = new TaskStatusUpdateRequest(3L, 2);
+        TaskStatusUpdateRequest request = new TaskStatusUpdateRequest(3L, null, 2);
 
         TaskResponse response = TaskResponse.builder()
                 .id(taskId)
@@ -228,7 +226,7 @@ class TaskControllerTest {
                 .position(2)
                 .build();
 
-        Mockito.when(taskService.changeStatus(eq(projectId), eq(taskId), any(TaskStatusUpdateRequest.class))).thenReturn(response);
+        Mockito.when(taskService.changeStatus(eq(projectId), eq(taskId), anyString(), any(TaskStatusUpdateRequest.class))).thenReturn(response);
 
         // when & then
         mockMvc.perform(patch("/api/v1/projects/{projectId}/tasks/{taskId}/status", projectId, taskId)

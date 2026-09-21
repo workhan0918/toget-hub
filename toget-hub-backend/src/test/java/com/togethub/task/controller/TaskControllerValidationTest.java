@@ -18,8 +18,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.List;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -94,7 +98,7 @@ class TaskControllerValidationTest {
                 .statusId(1L)
                 .build();
 
-        when(taskService.createTask(anyLong(), anyLong(), any(TaskCreateRequest.class)))
+        when(taskService.createTask(anyLong(), anyString(), any(TaskCreateRequest.class)))
                 .thenReturn(response);
 
         mockMvc.perform(post("/api/v1/projects/{projectId}/tasks", 1L)
@@ -164,13 +168,13 @@ class TaskControllerValidationTest {
 
     @Test
     @WithMockUser(username = "owner@test.com")
-    @DisplayName("TASKL-003 태스크 목록 조회 실패 - status 필터 값이 잘못됐다")
-    void getTasks_invalidStatusFilter() throws Exception {
-        mockMvc.perform(get("/api/v1/projects/{projectId}/tasks", 1L)
-                        .param("status", "INVALID"))
-                .andExpect(status().isBadRequest());
+    @DisplayName("TASKL-002 태스크 목록 조회 - status=TODO 별칭으로 필터링할 수 있다")
+    void getTasks_statusAliasFilter() throws Exception {
+        when(taskService.getTasksByProject(anyLong(), eq("TODO"), anyString())).thenReturn(List.of());
 
-        verifyNoInteractions(taskService);
+        mockMvc.perform(get("/api/v1/projects/{projectId}/tasks", 1L)
+                        .param("status", "TODO"))
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -195,7 +199,7 @@ class TaskControllerValidationTest {
     @WithMockUser(username = "owner@test.com")
     @DisplayName("태스크 상태 변경 실패 - position이 음수다")
     void changeStatus_negativePosition() throws Exception {
-        TaskStatusUpdateRequest request = new TaskStatusUpdateRequest(null, -1);
+        TaskStatusUpdateRequest request = new TaskStatusUpdateRequest(null, null, -1);
 
         mockMvc.perform(patch("/api/v1/projects/{projectId}/tasks/{taskId}/status", 1L, 1L)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -224,7 +228,7 @@ class TaskControllerValidationTest {
     @Test
     @DisplayName("TASKS-004 태스크 상태 변경 실패 - 인증 헤더가 없다")
     void changeStatus_noAuthentication() throws Exception {
-        TaskStatusUpdateRequest request = new TaskStatusUpdateRequest(2L, 0);
+        TaskStatusUpdateRequest request = new TaskStatusUpdateRequest(2L, null, 0);
 
         mockMvc.perform(patch("/api/v1/projects/{projectId}/tasks/{taskId}/status", 1L, 1L)
                         .contentType(MediaType.APPLICATION_JSON)
