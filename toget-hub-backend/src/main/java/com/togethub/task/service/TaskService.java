@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -37,15 +38,17 @@ public class TaskService {
     private final UserRepository userRepository;
     private final WorkspaceMemberRepository workspaceMemberRepository;
 
-    // [C] Create - 태스크 생성
+    // 프로젝트 생성 시 자동으로 만들어지는 기본 상태 3종의 영문 별칭
+    private static final Map<String, String> STATUS_ALIASES = Map.of(
+            "TODO", "해야할 일",
+            "IN_PROGRESS", "진행중",
+            "DONE", "완료"
+    );
+
+    // TASK-01 태스크 생성
     @Transactional
-    public TaskResponse createTask(Long projectId, Long creatorId, TaskCreateRequest request) {
-        if (!projectRepository.existsById(projectId)) {
-            throw new CustomException(HttpStatus.NOT_FOUND, "해당 프로젝트를 찾을 수 없습니다. id=" + projectId);
-        }
-        if (!projectMemberRepository.existsByProjectIdAndUserId(projectId, creatorId)) {
-            throw new CustomException(HttpStatus.FORBIDDEN, "프로젝트 멤버만 태스크를 생성할 수 있습니다.");
-        }
+    public TaskResponse createTask(Long projectId, String requesterEmail, TaskCreateRequest request) {
+        Long creatorId = requireProjectMember(projectId, requesterEmail, "프로젝트 멤버만 태스크를 생성할 수 있습니다.").getId();
         validateAssignee(projectId, request.assigneeId());
 
         Long statusId = request.statusId() != null
@@ -65,7 +68,7 @@ public class TaskService {
         return TaskResponse.from(taskRepository.save(task));
     }
 
-    // [R] Read - 단건 상세 조회 (댓글 목록 포함)
+    // TASK-03 태스크 상세 조회 (댓글 목록 포함)
     public TaskDetailResponse getTask(Long projectId, Long taskId, String requesterEmail) {
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new CustomException(HttpStatus.NOT_FOUND, "해당 프로젝트를 찾을 수 없습니다. id=" + projectId));
@@ -90,8 +93,8 @@ public class TaskService {
         return TaskDetailResponse.of(task, comments);
     }
 
-    // [R] Read - 프로젝트별 태스크 전체 조회 (statusId로 필터링 가능)
-    public List<TaskResponse> getTasksByProject(Long projectId, Long statusId, String requesterEmail) {
+    // TASK-02 태스크 목록 조회 (status로 필터링 가능)
+    public List<TaskResponse> getTasksByProject(Long projectId, String status, String requesterEmail) {
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new CustomException(HttpStatus.NOT_FOUND, "해당 프로젝트를 찾을 수 없습니다. id=" + projectId));
 
@@ -106,8 +109,8 @@ public class TaskService {
             throw new CustomException(HttpStatus.FORBIDDEN, "권한이 없습니다.");
         }
 
-        List<Task> tasks = statusId != null
-                ? taskRepository.findByProjectIdAndStatusId(projectId, statusId)
+        List<Task> tasks = status != null && !status.isBlank()
+                ? taskRepository.findByProjectIdAndStatusId(projectId, resolveStatusId(projectId, status))
                 : taskRepository.findByProjectId(projectId);
 
         return java.util.stream.IntStream.range(0, tasks.size())
@@ -115,9 +118,10 @@ public class TaskService {
                 .toList();
     }
 
-    // [U] Update - 태스크 수정
+    // TASK-04 태스크 수정
     @Transactional
-    public TaskResponse updateTask(Long projectId, Long taskId, TaskUpdateRequest request) {
+    public TaskResponse updateTask(Long projectId, Long taskId, String requesterEmail, TaskUpdateRequest request) {
+        requireProjectMember(projectId, requesterEmail, "프로젝트 멤버만 태스크를 수정할 수 있습니다.");
         Task task = findTaskInProjectOrThrow(projectId, taskId);
         validateAssignee(projectId, request.assigneeId());
         if (request.statusId() != null && !statusRepository.existsByIdAndProjectId(request.statusId(), projectId)) {
@@ -136,23 +140,32 @@ public class TaskService {
         return TaskResponse.from(task);
     }
 
-    // [U] Update - 태스크 상태 변경 (칸반 드래그앤드롭 등)
+    // TASK-05 태스크 상태 변경 (칸반 드래그앤드롭 등)
     @Transactional
-    public TaskResponse changeStatus(Long projectId, Long taskId, TaskStatusUpdateRequest request) {
+    public TaskResponse changeStatus(Long projectId, Long taskId, String requesterEmail, TaskStatusUpdateRequest request) {
+        requireProjectMember(projectId, requesterEmail, "프로젝트 멤버만 태스크 상태를 변경할 수 있습니다.");
         Task task = findTaskInProjectOrThrow(projectId, taskId);
 
-        if (request.statusId() != null && !statusRepository.existsByIdAndProjectId(request.statusId(), projectId)) {
-            throw new CustomException(HttpStatus.BAD_REQUEST, "해당 프로젝트에 존재하지 않는 상태입니다.");
+        Long targetStatusId = request.statusId();
+        if (targetStatusId != null) {
+            if (!statusRepository.existsByIdAndProjectId(targetStatusId, projectId)) {
+                throw new CustomException(HttpStatus.BAD_REQUEST, "해당 프로젝트에 존재하지 않는 상태입니다.");
+            }
+        } else if (request.status() != null) {
+            targetStatusId = resolveStatusId(projectId, request.status());
         }
 
-        task.changeStatus(request.statusId(), request.position());
+        task.changeStatus(targetStatusId, request.position());
 
         return TaskResponse.from(task);
     }
 
-    // [D] Delete - 태스크 삭제 (생성자 또는 프로젝트 OWNER만 가능)
+    // TASK-06 태스크 삭제 (생성자 또는 프로젝트 OWNER만 가능)
     @Transactional
-    public void deleteTask(Long projectId, Long taskId, Long requesterId) {
+    public void deleteTask(Long projectId, Long taskId, String requesterEmail) {
+        Long requesterId = userRepository.findByEmail(requesterEmail)
+                .orElseThrow(() -> new CustomException(HttpStatus.NOT_FOUND, "유저를 찾을 수 없습니다."))
+                .getId();
         Task task = findTaskInProjectOrThrow(projectId, taskId);
 
         if (!isCreator(task, requesterId) && !isProjectOwner(projectId, requesterId)) {
@@ -160,6 +173,37 @@ public class TaskService {
         }
 
         taskRepository.delete(task);
+    }
+
+    // 숫자면 statusId, 아니면 상태 이름(TODO/IN_PROGRESS/DONE 별칭 포함)으로 해당 프로젝트의 상태 id를 찾는다
+    private Long resolveStatusId(Long projectId, String statusKey) {
+        String key = statusKey.trim();
+
+        if (key.matches("\\d{1,18}")) {
+            Long statusId = Long.valueOf(key);
+            if (!statusRepository.existsByIdAndProjectId(statusId, projectId)) {
+                throw new CustomException(HttpStatus.BAD_REQUEST, "해당 프로젝트에 존재하지 않는 상태입니다.");
+            }
+            return statusId;
+        }
+
+        String name = STATUS_ALIASES.getOrDefault(key.toUpperCase(), key);
+        return statusRepository.findFirstByProjectIdAndNameOrderByIdAsc(projectId, name)
+                .orElseThrow(() -> new CustomException(HttpStatus.BAD_REQUEST, "해당 프로젝트에 존재하지 않는 상태입니다."))
+                .getId();
+    }
+
+    // 프로젝트 존재 + 요청자가 프로젝트 멤버인지 검증 (요청자는 JWT 이메일 기준)
+    private User requireProjectMember(Long projectId, String requesterEmail, String forbiddenMessage) {
+        if (!projectRepository.existsById(projectId)) {
+            throw new CustomException(HttpStatus.NOT_FOUND, "해당 프로젝트를 찾을 수 없습니다. id=" + projectId);
+        }
+        User requester = userRepository.findByEmail(requesterEmail)
+                .orElseThrow(() -> new CustomException(HttpStatus.NOT_FOUND, "유저를 찾을 수 없습니다."));
+        if (!projectMemberRepository.existsByProjectIdAndUserId(projectId, requester.getId())) {
+            throw new CustomException(HttpStatus.FORBIDDEN, forbiddenMessage);
+        }
+        return requester;
     }
 
     // taskId로 조회 + 그 태스크가 실제로 URL의 projectId 소속인지까지 검증
