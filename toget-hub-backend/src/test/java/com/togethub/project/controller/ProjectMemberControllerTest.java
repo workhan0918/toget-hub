@@ -24,6 +24,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -92,6 +93,38 @@ class ProjectMemberControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.userId")
                         .value("추가할 사용자 ID는 필수입니다."));
+
+        verifyNoInteractions(projectMemberService);
+    }
+
+    @Test
+    @WithMockUser(username = "owner@test.com")
+    @DisplayName("PM-009 프로젝트 멤버 제거 요청을 서비스에 전달하고 204를 반환한다")
+    void removeMember() throws Exception {
+        mockMvc.perform(delete("/api/v1/projects/{projectId}/members/{userId}", 10L, 3L))
+                .andExpect(status().isNoContent());
+
+        verify(projectMemberService).removeMember(10L, "owner@test.com", 3L);
+    }
+
+    @Test
+    @DisplayName("PM-002 인증되지 않은 사용자는 프로젝트 멤버를 추가할 수 없다")
+    void addMember_unauthenticated() throws Exception {
+        ProjectMemberAddRequest request = new ProjectMemberAddRequest(3L);
+
+        mockMvc.perform(post("/api/v1/projects/{projectId}/members", 10L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(projectMemberService);
+    }
+
+    @Test
+    @DisplayName("인증되지 않은 사용자는 프로젝트 멤버를 삭제할 수 없다")
+    void removeMember_unauthenticated() throws Exception {
+        mockMvc.perform(delete("/api/v1/projects/{projectId}/members/{userId}", 10L, 3L))
+                .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(projectMemberService);
     }
