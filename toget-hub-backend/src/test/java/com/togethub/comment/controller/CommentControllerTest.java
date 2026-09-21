@@ -1,6 +1,7 @@
 package com.togethub.comment.controller;
 
 import com.togethub.comment.dto.request.CommentCreateRequest;
+import com.togethub.comment.dto.request.CommentUpdateRequest;
 import com.togethub.comment.dto.response.CommentCreateResponse;
 import com.togethub.comment.service.CommentService;
 import org.junit.jupiter.api.DisplayName;
@@ -18,8 +19,12 @@ import java.time.LocalDateTime;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -68,5 +73,43 @@ class CommentControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("[CMT-012] 인증 없이 댓글 목록을 조회하면 401을 반환한다")
+    void getCommentsWithoutAuthentication() throws Exception {
+        mockMvc.perform(get("/api/v1/projects/{projectId}/tasks/{taskId}/comments", 100L, 200L))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(commentService);
+    }
+
+    @Test
+    @DisplayName("[CMT-017] 인증 없이 댓글을 수정하면 401을 반환한다")
+    void updateCommentWithoutAuthentication() throws Exception {
+        CommentUpdateRequest request = new CommentUpdateRequest("수정할 댓글");
+
+        mockMvc.perform(put(
+                        "/api/v1/projects/{projectId}/tasks/{taskId}/comments/{commentId}",
+                        100L, 200L, 300L
+                )
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(commentService);
+    }
+
+    @Test
+    @DisplayName("[CMT-019] 인증 없이 댓글을 삭제하면 401을 반환한다")
+    void deleteCommentWithoutAuthentication() throws Exception {
+        mockMvc.perform(delete(
+                        "/api/v1/projects/{projectId}/tasks/{taskId}/comments/{commentId}",
+                        100L, 200L, 300L
+                ).with(csrf()))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(commentService);
     }
 }
