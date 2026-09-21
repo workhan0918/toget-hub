@@ -33,6 +33,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -272,5 +273,139 @@ class InviteServiceTest {
         assertEquals("취업 준비", response.workspaceName());
         assertEquals(InviteStatus.ACCEPTED, response.status());
 
+    }
+
+    @Test
+    @DisplayName("INV-005·INV-010 만료된 초대는 수락할 수 없다")
+    void acceptInvitation_expired() {
+        String token = "expired-token";
+        Workspaces workspace = mock(Workspaces.class);
+        User inviter = mock(User.class);
+        WorkspaceInvite invitation = new WorkspaceInvite(
+                workspace,
+                "member@test.com",
+                token,
+                inviter,
+                LocalDateTime.now().minusMinutes(1)
+        );
+
+        when(workspaceInviteRepository.findByToken(token))
+                .thenReturn(Optional.of(invitation));
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> inviteService.acceptInvitation(token, "member@test.com")
+        );
+
+        assertEquals(HttpStatus.GONE, exception.getStatus());
+        verifyNoInteractions(userRepository, workspaceMemberRepository);
+    }
+
+    @Test
+    @DisplayName("INV-006·INV-012 존재하지 않는 초대 토큰은 수락할 수 없다")
+    void acceptInvitation_tokenNotFound() {
+        String token = "unknown-token";
+        when(workspaceInviteRepository.findByToken(token))
+                .thenReturn(Optional.empty());
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> inviteService.acceptInvitation(token, "member@test.com")
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        verifyNoInteractions(userRepository, workspaceMemberRepository);
+    }
+
+    @Test
+    @DisplayName("INV-011 이미 처리된 초대는 다시 수락할 수 없다")
+    void acceptInvitation_alreadyProcessed() {
+        String token = "accepted-token";
+        Workspaces workspace = mock(Workspaces.class);
+        User inviter = mock(User.class);
+        WorkspaceInvite invitation = new WorkspaceInvite(
+                workspace,
+                "member@test.com",
+                token,
+                inviter,
+                LocalDateTime.now().plusHours(1)
+        );
+        invitation.accept();
+
+        when(workspaceInviteRepository.findByToken(token))
+                .thenReturn(Optional.of(invitation));
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> inviteService.acceptInvitation(token, "member@test.com")
+        );
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatus());
+        verifyNoInteractions(userRepository, workspaceMemberRepository);
+    }
+
+    @Test
+    @DisplayName("INV-009 초대받은 이메일과 다른 사용자는 초대를 수락할 수 없다")
+    void acceptInvitation_byDifferentUser() {
+        String token = "invite-token";
+        Workspaces workspace = mock(Workspaces.class);
+        User inviter = mock(User.class);
+        User requester = mock(User.class);
+        WorkspaceInvite invitation = new WorkspaceInvite(
+                workspace,
+                "member@test.com",
+                token,
+                inviter,
+                LocalDateTime.now().plusHours(1)
+        );
+
+        when(workspaceInviteRepository.findByToken(token))
+                .thenReturn(Optional.of(invitation));
+        when(userRepository.findByEmail("other@test.com"))
+                .thenReturn(Optional.of(requester));
+        when(requester.getEmail()).thenReturn("other@test.com");
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> inviteService.acceptInvitation(token, "other@test.com")
+        );
+
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+        verifyNoInteractions(workspaceMemberRepository);
+    }
+
+    @Test
+    @DisplayName("INV-013 이미 워크스페이스 멤버인 사용자는 초대를 수락할 수 없다")
+    void acceptInvitation_existingMember() {
+        String token = "invite-token";
+        String memberEmail = "member@test.com";
+        Workspaces workspace = mock(Workspaces.class);
+        User inviter = mock(User.class);
+        User member = mock(User.class);
+        WorkspaceInvite invitation = new WorkspaceInvite(
+                workspace,
+                memberEmail,
+                token,
+                inviter,
+                LocalDateTime.now().plusHours(1)
+        );
+
+        when(workspaceInviteRepository.findByToken(token))
+                .thenReturn(Optional.of(invitation));
+        when(userRepository.findByEmail(memberEmail))
+                .thenReturn(Optional.of(member));
+        when(member.getEmail()).thenReturn(memberEmail);
+        when(member.getId()).thenReturn(2L);
+        when(workspace.getId()).thenReturn(WORKSPACE_ID);
+        when(workspaceMemberRepository.existsByWorkspacesIdAndUserId(WORKSPACE_ID, 2L))
+                .thenReturn(true);
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> inviteService.acceptInvitation(token, memberEmail)
+        );
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatus());
+        verify(workspaceMemberRepository, never()).save(any(WorkspaceMember.class));
     }
 }
