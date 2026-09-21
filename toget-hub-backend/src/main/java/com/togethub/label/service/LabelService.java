@@ -14,6 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -35,6 +37,19 @@ public class LabelService {
         Label label = new Label(project, request.name(), request.color());
 
         return LabelResponse.from(labelRepository.save(label));
+    }
+
+    // LABEL-02 라벨 조회
+    public List<LabelResponse> getLabels(Long projectId, String requesterEmail) {
+        getProject(projectId);
+
+        if (!projectMemberRepository.existsByProjectIdAndUserEmail(projectId, requesterEmail)) {
+            throw new CustomException(HttpStatus.FORBIDDEN, "프로젝트 멤버만 라벨을 조회할 수 있습니다.");
+        }
+
+        return labelRepository.findByProjectIdOrderByIdAsc(projectId).stream()
+                .map(LabelResponse::from)
+                .toList();
     }
 
     // LABEL-03 라벨 수정

@@ -19,12 +19,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -213,6 +215,33 @@ class LabelControllerValidationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestJson))
                 .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(labelService);
+    }
+
+    @Test
+    @WithMockUser(username = "member@test.com")
+    @DisplayName("LABEL-009 라벨 목록 조회 성공 - 라벨 배열을 반환한다")
+    void getLabels_success() throws Exception {
+        when(labelService.getLabels(anyLong(), anyString()))
+                .thenReturn(List.of(
+                        new LabelResponse(1L, 1L, "긴급", LabelColor.RED, "#EF4444", LocalDateTime.now()),
+                        new LabelResponse(2L, 1L, "나중에", LabelColor.GRAY, "#6B7280", LocalDateTime.now())
+                ));
+
+        mockMvc.perform(get("/api/v1/projects/{projectId}/labels", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].name").value("긴급"))
+                .andExpect(jsonPath("$[0].color").value("RED"))
+                .andExpect(jsonPath("$[1].name").value("나중에"));
+    }
+
+    @Test
+    @DisplayName("LABEL-012 라벨 목록 조회 실패 - 인증 헤더가 없다")
+    void getLabels_noAuthentication() throws Exception {
+        mockMvc.perform(get("/api/v1/projects/{projectId}/labels", 1L))
+                .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(labelService);
     }
