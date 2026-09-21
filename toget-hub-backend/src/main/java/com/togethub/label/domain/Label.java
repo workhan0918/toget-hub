@@ -43,4 +43,9 @@ public class Label extends BaseTimeEntity {
         this.name = name;
         this.color = color;
     }
+
+    public void update(String name, LabelColor color) {
+        this.name = name;
+        this.color = color;
+    }
 }
