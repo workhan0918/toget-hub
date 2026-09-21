@@ -9,6 +9,7 @@ import com.togethub.project.repository.ProjectMemberRepository;
 import com.togethub.project.repository.ProjectRepository;
 import com.togethub.task.domain.Status;
 import com.togethub.task.domain.Task;
+import com.togethub.task.dto.request.TaskBulkDeleteRequest;
 import com.togethub.task.dto.request.TaskCreateRequest;
 import com.togethub.task.dto.request.TaskStatusUpdateRequest;
 import com.togethub.task.dto.request.TaskUpdateRequest;
@@ -631,5 +632,201 @@ class TaskServiceTest {
         );
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+    }
+
+    @Test
+    @DisplayName("TASKBULK-001 작성자는 자신이 만든 여러 태스크를 한 번에 삭제할 수 있다")
+    void deleteTasksByCreator() {
+        Long projectId = 100L;
+        Long creatorId = 1L;
+        String creatorEmail = "creator@test.com";
+        Task firstTask = mock(Task.class);
+        Task secondTask = mock(Task.class);
+        Project project = mock(Project.class);
+        User owner = mock(User.class);
+        List<Task> tasks = List.of(firstTask, secondTask);
+
+        stubUser(creatorEmail, creatorId);
+        when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+        when(project.getOwner()).thenReturn(owner);
+        when(owner.getId()).thenReturn(9L);
+        when(taskRepository.findById(1L)).thenReturn(Optional.of(firstTask));
+        when(taskRepository.findById(2L)).thenReturn(Optional.of(secondTask));
+        when(firstTask.getProjectId()).thenReturn(projectId);
+        when(secondTask.getProjectId()).thenReturn(projectId);
+        when(firstTask.getCreatorId()).thenReturn(creatorId);
+        when(secondTask.getCreatorId()).thenReturn(creatorId);
+
+        taskService.deleteTasks(
+                projectId,
+                creatorEmail,
+                new TaskBulkDeleteRequest(List.of(1L, 2L))
+        );
+
+        verify(taskRepository).deleteAll(tasks);
+    }
+
+    @Test
+    @DisplayName("TASKBULK-002 프로젝트 OWNER는 다른 작성자의 여러 태스크를 삭제할 수 있다")
+    void deleteTasksByProjectOwner() {
+        Long projectId = 100L;
+        Long ownerId = 9L;
+        String ownerEmail = "owner@test.com";
+        User owner = stubUser(ownerEmail, ownerId);
+        Project project = mock(Project.class);
+        Task firstTask = mock(Task.class);
+        Task secondTask = mock(Task.class);
+        List<Task> tasks = List.of(firstTask, secondTask);
+
+        when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+        when(project.getOwner()).thenReturn(owner);
+        when(taskRepository.findById(1L)).thenReturn(Optional.of(firstTask));
+        when(taskRepository.findById(2L)).thenReturn(Optional.of(secondTask));
+        when(firstTask.getProjectId()).thenReturn(projectId);
+        when(secondTask.getProjectId()).thenReturn(projectId);
+
+        taskService.deleteTasks(
+                projectId,
+                ownerEmail,
+                new TaskBulkDeleteRequest(List.of(1L, 2L))
+        );
+
+        verify(taskRepository).deleteAll(tasks);
+    }
+
+    @Test
+    @DisplayName("TASKBULK-003 선택한 태스크 중 하나라도 삭제 권한이 없으면 모두 삭제하지 않는다")
+    void rejectDeleteTasksWhenAnyTaskIsUnauthorized() {
+        Long projectId = 100L;
+        Long requesterId = 1L;
+        String requesterEmail = "member@test.com";
+        Task ownTask = mock(Task.class);
+        Task otherTask = mock(Task.class);
+        Project project = mock(Project.class);
+        User owner = mock(User.class);
+
+        stubUser(requesterEmail, requesterId);
+        when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+        when(project.getOwner()).thenReturn(owner);
+        when(owner.getId()).thenReturn(9L);
+        when(taskRepository.findById(1L)).thenReturn(Optional.of(ownTask));
+        when(taskRepository.findById(2L)).thenReturn(Optional.of(otherTask));
+        when(ownTask.getProjectId()).thenReturn(projectId);
+        when(otherTask.getProjectId()).thenReturn(projectId);
+        when(ownTask.getCreatorId()).thenReturn(requesterId);
+        when(otherTask.getCreatorId()).thenReturn(2L);
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> taskService.deleteTasks(
+                        projectId,
+                        requesterEmail,
+                        new TaskBulkDeleteRequest(List.of(1L, 2L))
+                )
+        );
+
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+        verify(taskRepository, never()).deleteAll(any());
+    }
+
+    @Test
+    @DisplayName("TASKBULK-004 선택한 태스크 중 하나라도 존재하지 않으면 모두 삭제하지 않는다")
+    void rejectDeleteTasksWhenAnyTaskDoesNotExist() {
+        Long projectId = 100L;
+        String requesterEmail = "owner@test.com";
+        User requester = mock(User.class);
+        Task existingTask = mock(Task.class);
+        Project project = mock(Project.class);
+
+        when(userRepository.findByEmail(requesterEmail)).thenReturn(Optional.of(requester));
+        when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+        when(taskRepository.findById(1L)).thenReturn(Optional.of(existingTask));
+        when(taskRepository.findById(999L)).thenReturn(Optional.empty());
+        when(existingTask.getProjectId()).thenReturn(projectId);
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> taskService.deleteTasks(
+                        projectId,
+                        requesterEmail,
+                        new TaskBulkDeleteRequest(List.of(1L, 999L))
+                )
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        verify(taskRepository, never()).deleteAll(any());
+    }
+
+    @Test
+    @DisplayName("TASKBULK-005 다른 프로젝트 태스크가 포함되면 모두 삭제하지 않는다")
+    void rejectDeleteTasksWhenTaskBelongsToAnotherProject() {
+        Long projectId = 100L;
+        String requesterEmail = "owner@test.com";
+        User requester = mock(User.class);
+        Task projectTask = mock(Task.class);
+        Task otherProjectTask = mock(Task.class);
+        Project project = mock(Project.class);
+
+        when(userRepository.findByEmail(requesterEmail)).thenReturn(Optional.of(requester));
+        when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+        when(taskRepository.findById(1L)).thenReturn(Optional.of(projectTask));
+        when(taskRepository.findById(2L)).thenReturn(Optional.of(otherProjectTask));
+        when(projectTask.getProjectId()).thenReturn(projectId);
+        when(otherProjectTask.getProjectId()).thenReturn(200L);
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> taskService.deleteTasks(
+                        projectId,
+                        requesterEmail,
+                        new TaskBulkDeleteRequest(List.of(1L, 2L))
+                )
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        verify(taskRepository, never()).deleteAll(any());
+    }
+
+    @Test
+    @DisplayName("TASKBULK-006 중복된 태스크 ID가 포함되면 삭제하지 않는다")
+    void rejectDeleteTasksWithDuplicateIds() {
+        String requesterEmail = "owner@test.com";
+        User requester = mock(User.class);
+        when(userRepository.findByEmail(requesterEmail)).thenReturn(Optional.of(requester));
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> taskService.deleteTasks(
+                        100L,
+                        requesterEmail,
+                        new TaskBulkDeleteRequest(List.of(1L, 1L))
+                )
+        );
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
+        verify(taskRepository, never()).deleteAll(any());
+    }
+
+    @Test
+    @DisplayName("TASKBULK-007 존재하지 않는 프로젝트에서는 다중 삭제할 수 없다")
+    void rejectDeleteTasksWhenProjectDoesNotExist() {
+        Long projectId = 999L;
+        String requesterEmail = "owner@test.com";
+        User requester = mock(User.class);
+
+        when(userRepository.findByEmail(requesterEmail)).thenReturn(Optional.of(requester));
+        when(projectRepository.findById(projectId)).thenReturn(Optional.empty());
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> taskService.deleteTasks(
+                        projectId,
+                        requesterEmail,
+                        new TaskBulkDeleteRequest(List.of(1L, 2L))
+                )
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        verify(taskRepository, never()).deleteAll(any());
     }
 }

@@ -9,6 +9,7 @@ import com.togethub.project.domain.Project;
 import com.togethub.project.repository.ProjectMemberRepository;
 import com.togethub.project.repository.ProjectRepository;
 import com.togethub.task.domain.Task;
+import com.togethub.task.dto.request.TaskBulkDeleteRequest;
 import com.togethub.task.dto.request.TaskCreateRequest;
 import com.togethub.task.dto.request.TaskStatusUpdateRequest;
 import com.togethub.task.dto.request.TaskUpdateRequest;
@@ -22,6 +23,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
@@ -243,5 +245,51 @@ public class TaskService {
         if (!projectMemberRepository.existsByProjectIdAndUserId(projectId, assigneeId)) {
             throw new CustomException(HttpStatus.BAD_REQUEST, "담당자는 해당 프로젝트의 멤버여야 합니다.");
         }
+    }
+
+    // FRONT-02 태스크 다중 삭제
+    @Transactional
+    public void deleteTasks(
+            Long projectId,
+            String requesterEmail,
+            TaskBulkDeleteRequest request
+    ) {
+        User requester = userRepository.findByEmail(requesterEmail)
+                .orElseThrow(() -> new CustomException(
+                        HttpStatus.NOT_FOUND,
+                        "유저를 찾을 수 없습니다."
+                ));
+
+        if (request.taskIds().size() != new HashSet<>(request.taskIds()).size()) {
+            throw new CustomException(
+                    HttpStatus.BAD_REQUEST,
+                    "중복된 태스크 ID는 포함할 수 없습니다."
+            );
+        }
+
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new CustomException(
+                        HttpStatus.NOT_FOUND,
+                        "해당 프로젝트를 찾을 수 없습니다. id=" + projectId
+                ));
+        List<Task> tasks = request.taskIds().stream()
+                .map(taskId -> findTaskInProjectOrThrow(projectId, taskId))
+                .toList();
+
+        boolean isProjectOwner = project.getOwner().getId().equals(requester.getId());
+
+        boolean hasNoDeletePermission = tasks.stream()
+                .anyMatch(task ->
+                        !isProjectOwner && !isCreator(task, requester.getId())
+                );
+
+        if (hasNoDeletePermission) {
+            throw new CustomException(
+                    HttpStatus.FORBIDDEN,
+                    "태스크 생성자 또는 프로젝트 OWNER만 삭제할 수 있습니다."
+            );
+        }
+
+        taskRepository.deleteAll(tasks);
     }
 }
