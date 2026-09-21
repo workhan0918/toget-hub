@@ -75,4 +75,26 @@ class AuthServiceTest {
         assertEquals(HttpStatus.UNAUTHORIZED, exception.getStatus());
         verify(jwtTokenProvider, never()).createAccessToken(email);
     }
+
+    @Test
+    @DisplayName("AUTH-014 유효하지 않은 리프레시 토큰은 액세스 토큰을 재발급할 수 없다")
+    void refreshFailsForInvalidRefreshToken() {
+        // given
+        String token = "expired-or-forged-token";
+        RefreshRequest request = new RefreshRequest(token);
+        when(jwtTokenProvider.validateRefreshToken(token)).thenReturn(false);
+
+        // when
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> authService.refresh(request)
+        );
+
+        // then
+        assertEquals(HttpStatus.UNAUTHORIZED, exception.getStatus());
+        verify(jwtTokenProvider).validateRefreshToken(token);
+        verify(jwtTokenProvider, never()).getEmail(token);
+        verify(refreshTokenRepository, never()).findByUserEmail(token);
+        verify(jwtTokenProvider, never()).createAccessToken(token);
+    }
 }

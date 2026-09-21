@@ -188,4 +188,81 @@ class WorkspaceControllerTest {
 
         verifyNoInteractions(workspaceService);
     }
+
+    @Test
+    @DisplayName("WS-004 인증되지 않은 사용자는 워크스페이스를 생성할 수 없다")
+    void create_unauthenticated() throws Exception {
+        WorkspaceCreateRequest request =
+                new WorkspaceCreateRequest("취업 준비", "설명");
+
+        mockMvc.perform(post("/api/v1/workspaces")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(workspaceService);
+    }
+
+    @Test
+    @DisplayName("WSD-002 인증되지 않은 사용자는 워크스페이스 상세를 조회할 수 없다")
+    void getDetail_unauthenticated() throws Exception {
+        mockMvc.perform(get("/api/v1/workspaces/{workspaceId}", 1L))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(workspaceService);
+    }
+
+    @Test
+    @DisplayName("WSU-004 인증되지 않은 사용자는 워크스페이스를 수정할 수 없다")
+    void update_unauthenticated() throws Exception {
+        WorkSpaceUpdateRequest request =
+                new WorkSpaceUpdateRequest("수정 이름", "수정 설명");
+
+        mockMvc.perform(put("/api/v1/workspaces/{workspaceId}", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(workspaceService);
+    }
+
+    @Test
+    @DisplayName("인증되지 않은 사용자는 워크스페이스를 삭제할 수 없다")
+    void delete_unauthenticated() throws Exception {
+        mockMvc.perform(delete("/api/v1/workspaces/{workspaceId}", 1L))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(workspaceService);
+    }
+
+    @Test
+    @DisplayName("인증되지 않은 사용자는 워크스페이스 멤버를 추방할 수 없다")
+    void removeMember_unauthenticated() throws Exception {
+        mockMvc.perform(delete("/api/v1/workspaces/{workspaceId}/members/{userId}", 1L, 20L))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(workspaceService);
+    }
+
+    @Test
+    @WithMockUser(username = OWNER_EMAIL)
+    @DisplayName("WM-02 워크스페이스 멤버를 추방하면 204 반환")
+    void removeMember() throws Exception {
+        // given
+        Long workspaceId = 1L;
+        Long targetUserId = 20L;
+
+        // when & then
+        mockMvc.perform(delete("/api/v1/workspaces/{workspaceId}/members/{userId}",
+                        workspaceId,
+                        targetUserId
+                ))
+                .andExpect(status().isNoContent());
+
+        verify(workspaceService).removeMember(
+                workspaceId,
+                targetUserId,
+                OWNER_EMAIL
+        );
+    }
 }

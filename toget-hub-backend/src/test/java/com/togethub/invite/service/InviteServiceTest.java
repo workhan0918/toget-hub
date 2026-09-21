@@ -33,6 +33,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -203,6 +204,209 @@ class InviteServiceTest {
         assertEquals(HttpStatus.CONFLICT, exception.getStatus());
         verify(workspaceInviteRepository, never()).save(any());
         verify(gmailInviteMailService, never()).sendInvitation(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("INV-02 초대받은 사용자가 수락하면 워크스페이스 멤버로 등록된다")
+    void acceptInvitation() {
+        // given
+        String token = "invite-token"; // 임의의 token과 memberEmail 생성
+        String memberEmail = "member@test.com";
+
+        User inviter = mock(User.class); // 테스트에 필요한 User와 Workspace 가짜 객체 생성
+        User member = mock(User.class);
+        Workspaces workspace = mock(Workspaces.class);
+
+        WorkspaceInvite invite = new WorkspaceInvite(
+                workspace,
+                memberEmail,
+                token,
+                inviter,
+                LocalDateTime.now().plusHours(1)
+        );
+        // 여기서 when 해주는 부분은 service나 repository에서 사용하는 메소드들이 DB에서 정보를 꺼내오기때문에
+        // DB를 조회하지말고 thenReturn 뒤에 오는 객체를 반환하라라는 뜻
+        when(workspaceInviteRepository.findByToken(token))
+                .thenReturn(Optional.of(invite));
+
+        when(userRepository.findByEmail(memberEmail))
+                .thenReturn(Optional.of(member));
+
+        when(member.getId()).thenReturn(2L);
+        when(member.getEmail()).thenReturn(memberEmail);
+        when(workspace.getId()).thenReturn(WORKSPACE_ID);
+        when(workspace.getName()).thenReturn("취업 준비");
+
+        when(workspaceMemberRepository.existsByWorkspacesIdAndUserId(
+                WORKSPACE_ID,
+                2L
+        )).thenReturn(false);
+
+        // when
+
+        // 실제로 service를 불러와서 테스트함
+        InviteAcceptResponse response =
+                inviteService.acceptInvitation(token, memberEmail);
+
+        // ArgumentCaptor로 Repository의 save()에 전달된 객체를 가로챔
+        ArgumentCaptor<WorkspaceMember> memberCaptor =
+                ArgumentCaptor.forClass(WorkspaceMember.class);
+
+        // verify() : Mock 객체와 메소드가 실제로 호출되었는지 검증
+        verify(workspaceMemberRepository).save(memberCaptor.capture());
+
+        WorkspaceMember savedMember = memberCaptor.getValue();
+
+        // then
+        // service 실행한 결과값이 기대값과 맞는지 검증
+
+        // 저장될 WorkspaceMember 검증
+        assertEquals(workspace, savedMember.getWorkspaces());
+        assertEquals(member, savedMember.getUser());
+        assertEquals(MemberRole.MEMBER, savedMember.getRole());
+
+        // 초대 엔티티 상태 변경 검증
+        assertEquals(InviteStatus.ACCEPTED, invite.getStatus());
+
+        // 반환 DTO 검증
+        assertEquals(WORKSPACE_ID, response.workspaceId());
+        assertEquals("취업 준비", response.workspaceName());
+        assertEquals(InviteStatus.ACCEPTED, response.status());
+
+    }
+
+    @Test
+    @DisplayName("INV-005·INV-010 만료된 초대는 수락할 수 없다")
+    void acceptInvitation_expired() {
+        String token = "expired-token";
+        Workspaces workspace = mock(Workspaces.class);
+        User inviter = mock(User.class);
+        WorkspaceInvite invitation = new WorkspaceInvite(
+                workspace,
+                "member@test.com",
+                token,
+                inviter,
+                LocalDateTime.now().minusMinutes(1)
+        );
+
+        when(workspaceInviteRepository.findByToken(token))
+                .thenReturn(Optional.of(invitation));
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> inviteService.acceptInvitation(token, "member@test.com")
+        );
+
+        assertEquals(HttpStatus.GONE, exception.getStatus());
+        verifyNoInteractions(userRepository, workspaceMemberRepository);
+    }
+
+    @Test
+    @DisplayName("INV-006·INV-012 존재하지 않는 초대 토큰은 수락할 수 없다")
+    void acceptInvitation_tokenNotFound() {
+        String token = "unknown-token";
+        when(workspaceInviteRepository.findByToken(token))
+                .thenReturn(Optional.empty());
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> inviteService.acceptInvitation(token, "member@test.com")
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        verifyNoInteractions(userRepository, workspaceMemberRepository);
+    }
+
+    @Test
+    @DisplayName("INV-011 이미 처리된 초대는 다시 수락할 수 없다")
+    void acceptInvitation_alreadyProcessed() {
+        String token = "accepted-token";
+        Workspaces workspace = mock(Workspaces.class);
+        User inviter = mock(User.class);
+        WorkspaceInvite invitation = new WorkspaceInvite(
+                workspace,
+                "member@test.com",
+                token,
+                inviter,
+                LocalDateTime.now().plusHours(1)
+        );
+        invitation.accept();
+
+        when(workspaceInviteRepository.findByToken(token))
+                .thenReturn(Optional.of(invitation));
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> inviteService.acceptInvitation(token, "member@test.com")
+        );
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatus());
+        verifyNoInteractions(userRepository, workspaceMemberRepository);
+    }
+
+    @Test
+    @DisplayName("INV-009 초대받은 이메일과 다른 사용자는 초대를 수락할 수 없다")
+    void acceptInvitation_byDifferentUser() {
+        String token = "invite-token";
+        Workspaces workspace = mock(Workspaces.class);
+        User inviter = mock(User.class);
+        User requester = mock(User.class);
+        WorkspaceInvite invitation = new WorkspaceInvite(
+                workspace,
+                "member@test.com",
+                token,
+                inviter,
+                LocalDateTime.now().plusHours(1)
+        );
+
+        when(workspaceInviteRepository.findByToken(token))
+                .thenReturn(Optional.of(invitation));
+        when(userRepository.findByEmail("other@test.com"))
+                .thenReturn(Optional.of(requester));
+        when(requester.getEmail()).thenReturn("other@test.com");
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> inviteService.acceptInvitation(token, "other@test.com")
+        );
+
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+        verifyNoInteractions(workspaceMemberRepository);
+    }
+
+    @Test
+    @DisplayName("INV-013 이미 워크스페이스 멤버인 사용자는 초대를 수락할 수 없다")
+    void acceptInvitation_existingMember() {
+        String token = "invite-token";
+        String memberEmail = "member@test.com";
+        Workspaces workspace = mock(Workspaces.class);
+        User inviter = mock(User.class);
+        User member = mock(User.class);
+        WorkspaceInvite invitation = new WorkspaceInvite(
+                workspace,
+                memberEmail,
+                token,
+                inviter,
+                LocalDateTime.now().plusHours(1)
+        );
+
+        when(workspaceInviteRepository.findByToken(token))
+                .thenReturn(Optional.of(invitation));
+        when(userRepository.findByEmail(memberEmail))
+                .thenReturn(Optional.of(member));
+        when(member.getEmail()).thenReturn(memberEmail);
+        when(member.getId()).thenReturn(2L);
+        when(workspace.getId()).thenReturn(WORKSPACE_ID);
+        when(workspaceMemberRepository.existsByWorkspacesIdAndUserId(WORKSPACE_ID, 2L))
+                .thenReturn(true);
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> inviteService.acceptInvitation(token, memberEmail)
+        );
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatus());
+        verify(workspaceMemberRepository, never()).save(any(WorkspaceMember.class));
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.togethub.auth.jwt.JwtTokenProvider;
 import com.togethub.common.config.SecurityConfig;
 import com.togethub.workspaces.dto.request.WorkSpaceUpdateRequest;
 import com.togethub.workspaces.dto.request.WorkspaceCreateRequest;
+import com.togethub.workspaces.dto.response.WorkspaceResponse;
 import com.togethub.workspaces.service.WorkspaceService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -72,6 +74,32 @@ class WorkspaceControllerValidationTest {
                         .value("워크스페이스 이름은 100자 이하여야 합니다."));
 
         verifyNoInteractions(workspaceService);
+    }
+
+    @Test
+    @WithMockUser(username = "owner@test.com")
+    @DisplayName("WS-003 워크스페이스 이름이 정확히 100자면 생성할 수 있다")
+    void create_nameExactly100Characters() throws Exception {
+        WorkspaceCreateRequest request =
+                new WorkspaceCreateRequest("가".repeat(100), "워크스페이스 설명");
+        WorkspaceResponse response = new WorkspaceResponse(
+                1L,
+                request.name(),
+                request.description(),
+                10L,
+                "소유자",
+                null,
+                null
+        );
+
+        when(workspaceService.create("owner@test.com", request))
+                .thenReturn(response);
+
+        mockMvc.perform(post("/api/v1/workspaces")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value(request.name()));
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.togethub.task.controller;
 import com.togethub.auth.jwt.JwtTokenProvider;
 import com.togethub.comment.dto.response.CommentResponse;
 import com.togethub.common.config.SecurityConfig;
+import com.togethub.task.dto.request.TaskBulkDeleteRequest;
 import com.togethub.task.dto.request.TaskCreateRequest;
 import com.togethub.task.dto.request.TaskStatusUpdateRequest;
 import com.togethub.task.dto.request.TaskUpdateRequest;
@@ -70,11 +71,10 @@ class TaskControllerTest {
                 .dueDate(LocalDate.now())
                 .build();
 
-        Mockito.when(taskService.createTask(eq(projectId), eq(1L), ArgumentMatchers.any(TaskCreateRequest.class))).thenReturn(response);
+        Mockito.when(taskService.createTask(eq(projectId), anyString(), ArgumentMatchers.any(TaskCreateRequest.class))).thenReturn(response);
 
         // when & then
         mockMvc.perform(post("/api/v1/projects/{projectId}/tasks", projectId)
-                        .header("X-USER-ID", 1L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -107,7 +107,7 @@ class TaskControllerTest {
                 .comments(List.of(comment))
                 .build();
 
-        Mockito.when(taskService.getTask(projectId, taskId)).thenReturn(response);
+        Mockito.when(taskService.getTask(eq(projectId), eq(taskId), anyString())).thenReturn(response);
 
         // when & then
         mockMvc.perform(get("/api/v1/projects/{projectId}/tasks/{taskId}", projectId, taskId))
@@ -180,7 +180,7 @@ class TaskControllerTest {
                 .dueDate(LocalDate.now())
                 .build();
 
-        Mockito.when(taskService.updateTask(eq(projectId), eq(taskId), ArgumentMatchers.any(TaskUpdateRequest.class))).thenReturn(response);
+        Mockito.when(taskService.updateTask(eq(projectId), eq(taskId), anyString(), ArgumentMatchers.any(TaskUpdateRequest.class))).thenReturn(response);
 
         // when & then
         mockMvc.perform(put("/api/v1/projects/{projectId}/tasks/{taskId}", projectId, taskId)
@@ -198,12 +198,30 @@ class TaskControllerTest {
         // given
         Long projectId = 100L;
         Long taskId = 1L;
-        Mockito.doNothing().when(taskService).deleteTask(eq(projectId), eq(taskId), eq(1L));
+        Mockito.doNothing().when(taskService).deleteTask(eq(projectId), eq(taskId), anyString());
 
         // when & then
-        mockMvc.perform(delete("/api/v1/projects/{projectId}/tasks/{taskId}", projectId, taskId)
-                        .header("X-USER-ID", 1L))
+        mockMvc.perform(delete("/api/v1/projects/{projectId}/tasks/{taskId}", projectId, taskId))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("TASKBULK-001 태스크 다중 삭제 성공")
+    @WithMockUser(username = "owner@test.com")
+    void deleteTasksTest() throws Exception {
+        Long projectId = 100L;
+        TaskBulkDeleteRequest request = new TaskBulkDeleteRequest(List.of(1L, 2L));
+
+        mockMvc.perform(delete("/api/v1/projects/{projectId}/tasks", projectId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isNoContent());
+
+        Mockito.verify(taskService).deleteTasks(
+                eq(projectId),
+                eq("owner@test.com"),
+                ArgumentMatchers.any(TaskBulkDeleteRequest.class)
+        );
     }
 
     @Test
@@ -213,7 +231,7 @@ class TaskControllerTest {
         // given
         Long projectId = 100L;
         Long taskId = 1L;
-        TaskStatusUpdateRequest request = new TaskStatusUpdateRequest(3L, 2);
+        TaskStatusUpdateRequest request = new TaskStatusUpdateRequest(3L, null, 2);
 
         TaskResponse response = TaskResponse.builder()
                 .id(taskId)
@@ -228,7 +246,7 @@ class TaskControllerTest {
                 .position(2)
                 .build();
 
-        Mockito.when(taskService.changeStatus(eq(projectId), eq(taskId), any(TaskStatusUpdateRequest.class))).thenReturn(response);
+        Mockito.when(taskService.changeStatus(eq(projectId), eq(taskId), anyString(), any(TaskStatusUpdateRequest.class))).thenReturn(response);
 
         // when & then
         mockMvc.perform(patch("/api/v1/projects/{projectId}/tasks/{taskId}/status", projectId, taskId)

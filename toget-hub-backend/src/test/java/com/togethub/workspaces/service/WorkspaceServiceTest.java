@@ -3,6 +3,9 @@ package com.togethub.workspaces.service;
 import com.togethub.auth.domain.User;
 import com.togethub.auth.repository.UserRepository;
 import com.togethub.common.domain.MemberRole;
+import com.togethub.common.exception.CustomException;
+import com.togethub.project.domain.ProjectMember;
+import com.togethub.project.repository.ProjectMemberRepository;
 import com.togethub.project.repository.ProjectRepository;
 import com.togethub.workspaces.domain.WorkspaceMember;
 import com.togethub.workspaces.domain.Workspaces;
@@ -20,17 +23,15 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class WorkspaceServiceTest {
@@ -46,6 +47,9 @@ class WorkspaceServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private ProjectMemberRepository projectMemberRepository;
 
     @InjectMocks
     private WorkspaceService workspaceService;
@@ -238,6 +242,49 @@ class WorkspaceServiceTest {
     }
 
     @Test
+    @DisplayName("WSD-003 존재하지 않는 워크스페이스는 상세 조회할 수 없다")
+    void getDetail_workspaceNotFound() {
+        Long workspaceId = 999L;
+
+        when(workspaceRepository.findById(workspaceId))
+                .thenReturn(Optional.empty());
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> workspaceService.getDetail(workspaceId, "member@test.com")
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        verifyNoInteractions(userRepository, workspaceMemberRepository);
+    }
+
+    @Test
+    @DisplayName("WSD-004 워크스페이스 비멤버는 상세 조회할 수 없다")
+    void getDetail_nonMember() {
+        Long workspaceId = 10L;
+        String requesterEmail = "outsider@test.com";
+        Workspaces workspace = mock(Workspaces.class);
+        User requester = mock(User.class);
+
+        when(workspaceRepository.findById(workspaceId))
+                .thenReturn(Optional.of(workspace));
+        when(userRepository.findByEmail(requesterEmail))
+                .thenReturn(Optional.of(requester));
+        when(requester.getId()).thenReturn(3L);
+        when(workspaceMemberRepository.existsByWorkspacesIdAndUserId(workspaceId, 3L))
+                .thenReturn(false);
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> workspaceService.getDetail(workspaceId, requesterEmail)
+        );
+
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+        verify(workspaceMemberRepository, never())
+                .findAllWithUserByWorkspaceId(workspaceId);
+    }
+
+    @Test
     @DisplayName("W-04 워크스페이스 OWNER는 이름과 설명을 수정할 수 있다")
     void updateByOwner() {
         // given
@@ -267,6 +314,48 @@ class WorkspaceServiceTest {
         assertEquals(10L, workspaceUpdateResponse.id());
         assertEquals("수정 후 이름", workspaceUpdateResponse.name());
         assertEquals("수정 후 설명", workspaceUpdateResponse.description());
+    }
+
+    @Test
+    @DisplayName("WSU-002 워크스페이스 MEMBER는 수정할 수 없다")
+    void updateByMember() {
+        Workspaces workspace = mock(Workspaces.class);
+        User owner = mock(User.class);
+
+        when(workspaceRepository.findById(10L))
+                .thenReturn(Optional.of(workspace));
+        when(workspace.getOwner()).thenReturn(owner);
+        when(owner.getEmail()).thenReturn("owner@test.com");
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> workspaceService.update(
+                        10L,
+                        "member@test.com",
+                        new WorkSpaceUpdateRequest("수정", "설명")
+                )
+        );
+
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+        verify(workspace, never()).update(anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("WSU-005 존재하지 않는 워크스페이스는 수정할 수 없다")
+    void update_workspaceNotFound() {
+        when(workspaceRepository.findById(999L))
+                .thenReturn(Optional.empty());
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> workspaceService.update(
+                        999L,
+                        "owner@test.com",
+                        new WorkSpaceUpdateRequest("수정", "설명")
+                )
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
     }
 
     @Test
@@ -307,5 +396,228 @@ class WorkspaceServiceTest {
         verify(workspaceMemberRepository).findByWorkspacesId(workspaceId);
         verify(workspaceMemberRepository).deleteAll(members);
         verify(workspaceRepository).delete(workspace);
+    }
+
+    @Test
+    @DisplayName("WSD-006 하위 프로젝트가 있으면 워크스페이스를 삭제할 수 없다")
+    void delete_withProjects() {
+        Long workspaceId = 10L;
+        Workspaces workspace = mock(Workspaces.class);
+        User owner = mock(User.class);
+
+        when(workspaceRepository.findById(workspaceId))
+                .thenReturn(Optional.of(workspace));
+        when(workspace.getOwner()).thenReturn(owner);
+        when(owner.getEmail()).thenReturn("owner@test.com");
+        when(projectRepository.countByWorkspaceId(workspaceId))
+                .thenReturn(1L);
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> workspaceService.delete(workspaceId, "owner@test.com")
+        );
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatus());
+        verify(workspaceMemberRepository, never()).deleteAll(anyList());
+        verify(workspaceRepository, never()).delete(any(Workspaces.class));
+    }
+
+    @Test
+    @DisplayName("WSD-007 MEMBER는 워크스페이스를 삭제할 수 없다")
+    void deleteByMember() {
+        Long workspaceId = 10L;
+        Workspaces workspace = mock(Workspaces.class);
+        User owner = mock(User.class);
+
+        when(workspaceRepository.findById(workspaceId))
+                .thenReturn(Optional.of(workspace));
+        when(workspace.getOwner()).thenReturn(owner);
+        when(owner.getEmail()).thenReturn("owner@test.com");
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> workspaceService.delete(workspaceId, "member@test.com")
+        );
+
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+        verify(projectRepository, never()).countByWorkspaceId(workspaceId);
+    }
+
+    @Test
+    @DisplayName("WSD-008 존재하지 않는 워크스페이스는 삭제할 수 없다")
+    void delete_workspaceNotFound() {
+        when(workspaceRepository.findById(999L))
+                .thenReturn(Optional.empty());
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> workspaceService.delete(999L, "owner@test.com")
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+    }
+
+    @Test
+    @DisplayName("WM-02 OWNER가 MEMBER를 정상 추방")
+    void removeMember_success() {
+        // given
+        Long workspaceId = 10L;
+        Long targetUserId = 2L;
+        String ownerEmail = "owner@test.com";
+
+        User owner = mock(User.class);
+        Workspaces workspace = mock(Workspaces.class);
+        WorkspaceMember targetMember = mock(WorkspaceMember.class);
+        ProjectMember projectMember = mock(ProjectMember.class);
+
+        List<ProjectMember> projectMembers = List.of(projectMember);
+
+        // 1. 워크스페이스가 존재한다.
+        when(workspaceRepository.findById(workspaceId))
+                .thenReturn(Optional.of(workspace));
+
+        // 2. 요청자는 OWNER
+        when(workspace.getOwner()).thenReturn(owner);
+        when(owner.getEmail()).thenReturn(ownerEmail);
+        when(owner.getId()).thenReturn(1L);
+
+        // 3. 추방 대상이 워크스페이스 멤버로 존재한다.
+        when(workspaceMemberRepository
+                .findByWorkspacesIdAndUserId(workspaceId, targetUserId))
+                .thenReturn(Optional.of(targetMember));
+
+        // 4. 대상 사용자가 가입한 하위 프로젝트 멤버 정보가 존재한다.
+        when(projectMemberRepository
+                .findAllByProjectWorkspaceIdAndUserId(
+                        workspaceId,
+                        targetUserId
+                ))
+                .thenReturn(projectMembers);
+        // when
+        workspaceService.removeMember(
+                workspaceId,
+                targetUserId,
+                ownerEmail
+        );
+
+        // then
+        verify(projectMemberRepository)
+                .deleteAll(projectMembers);
+        verify(workspaceMemberRepository)
+                .delete(targetMember);
+
+    }
+
+    @Test
+    @DisplayName("WM-02 MEMBER가 추방 요청 403 반환")
+    void removeMember_failed() {
+        // given
+        Long workspaceId = 10L;
+        Long targetUserId = 2L;
+
+        String ownerEmail = "owner@test.com";
+        String requesterEmail = "member@test.com";
+
+        User owner = mock(User.class);
+        Workspaces workspace = mock(Workspaces.class);
+
+        // 1. 워크스페이스가 존재한다.
+        when(workspaceRepository.findById(workspaceId))
+                .thenReturn(Optional.of(workspace));
+        // 2. 요청자는 MEMBER
+        when(workspace.getOwner()).thenReturn(owner);
+        when(owner.getEmail()).thenReturn(ownerEmail);
+
+        // when
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> workspaceService.removeMember(
+                        workspaceId,
+                        targetUserId,
+                        requesterEmail
+                )
+        );
+
+        // then
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+
+        verifyNoInteractions(projectMemberRepository);
+
+        verify(workspaceMemberRepository, never())
+                .delete(any(WorkspaceMember.class));
+    }
+
+    @Test
+    @DisplayName("WM-02 존재하지 않는 워크스페이스 멤버를 추방 404")
+    void removeMember_notFound() {
+        // given
+        Long workspaceId = 10L;
+        Long targetUserId = 999L;
+        String ownerEmail = "owner@test.com";
+
+        User owner = mock(User.class);
+        Workspaces workspace = mock(Workspaces.class);
+
+        when(workspaceRepository.findById(workspaceId))
+                .thenReturn(Optional.of(workspace));
+
+        when(workspace.getOwner()).thenReturn(owner);
+        when(owner.getEmail()).thenReturn(ownerEmail);
+
+        when(workspaceMemberRepository
+                .findByWorkspacesIdAndUserId(workspaceId, targetUserId))
+                .thenReturn(Optional.empty());
+
+        // when
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> workspaceService.removeMember(
+                        workspaceId,
+                        targetUserId,
+                        ownerEmail
+                )
+        );
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        verifyNoInteractions(projectMemberRepository);
+        verify(workspaceMemberRepository, never())
+                .delete(any(WorkspaceMember.class));
+    }
+
+    @Test
+    @DisplayName("WM-02 OWNER가 자기 자신을 추방하면 409를 반환한다")
+    void removeMember_ownerSelfRemoved() {
+        Long workspaceId = 10L;
+        Long ownerId = 1L;
+        String ownerEmail = "owner@test.com";
+
+        User owner = mock(User.class);
+        Workspaces workspace = mock(Workspaces.class);
+        WorkspaceMember ownerMember = mock(WorkspaceMember.class);
+
+        when(workspaceRepository.findById(workspaceId))
+                .thenReturn(Optional.of(workspace));
+
+        when(workspace.getOwner()).thenReturn(owner);
+        when(owner.getEmail()).thenReturn(ownerEmail);
+        when(owner.getId()).thenReturn(ownerId);
+
+        when(workspaceMemberRepository
+                .findByWorkspacesIdAndUserId(workspaceId, ownerId))
+                .thenReturn(Optional.of(ownerMember));
+
+        // when
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> workspaceService.removeMember(
+                        workspaceId,
+                        ownerId,
+                        ownerEmail
+                )
+        );
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatus());
+        verifyNoInteractions(projectMemberRepository);
+        verify(workspaceMemberRepository, never())
+                .delete(any(WorkspaceMember.class));
     }
 }

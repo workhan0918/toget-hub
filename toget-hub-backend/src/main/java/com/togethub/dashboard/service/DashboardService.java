@@ -1,7 +1,10 @@
 package com.togethub.dashboard.service;
 
 import com.togethub.common.exception.CustomException;
+import com.togethub.dashboard.dto.response.AssigneeStatResponse;
 import com.togethub.dashboard.dto.response.DashboardResponse;
+import com.togethub.dashboard.dto.response.DueSoonTaskResponse;
+import com.togethub.project.domain.ProjectMember;
 import com.togethub.project.repository.ProjectMemberRepository;
 import com.togethub.project.repository.ProjectRepository;
 import com.togethub.task.domain.Status;
@@ -14,9 +17,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -25,6 +30,7 @@ import java.util.stream.Collectors;
 public class DashboardService {
 
     private static final String DONE_STATUS_NAME = "완료";
+    private static final long DUE_SOON_DAYS = 3L;
 
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
@@ -58,14 +64,49 @@ public class DashboardService {
             );
         }
 
+        List<AssigneeStatResponse> assigneeStats = createAssigneeStats(projectId);
+        List<DueSoonTaskResponse> dueSoonTasks = createDueSoonTasks(projectId, statuses);
         return new DashboardResponse(
                 totalTasks,
                 doneTasks,
                 calculateProgressRate(doneTasks, totalTasks),
-                statusStats
+                statusStats,
+                assigneeStats,
+                dueSoonTasks
         );
     }
 
+    private List<AssigneeStatResponse> createAssigneeStats(Long projectId) {
+        Map<Long, Long> taskCountByAssigneeId = taskRepository.countTasksByAssignee(projectId).stream()
+                .collect(Collectors.toMap(
+                        TaskRepository.AssigneeTaskCount::getAssigneeId,
+                        TaskRepository.AssigneeTaskCount::getTaskCount
+                ));
+
+        List<ProjectMember> projectMembers = projectMemberRepository.findByProjectIdWithUser(projectId);
+
+        return projectMembers.stream()
+                .map(projectMember -> new AssigneeStatResponse(
+                        projectMember.getUser().getId(),
+                        projectMember.getUser().getName(),
+                        taskCountByAssigneeId.getOrDefault(projectMember.getUser().getId(), 0L)
+                ))
+                .toList();
+    }
+
+    private List<DueSoonTaskResponse> createDueSoonTasks(Long projectId, List<Status> statuses) {
+        LocalDate from = LocalDate.now();
+        LocalDate to = from.plusDays(DUE_SOON_DAYS);
+        Set<Long> doneStatusIds = statuses.stream()
+                .filter(this::isDoneStatus)
+                .map(Status::getId)
+                .collect(Collectors.toSet());
+
+        return taskRepository.findDueSoonTasks(projectId, from, to).stream()
+                .filter(task -> !doneStatusIds.contains(task.getStatusId()))
+                .map(DueSoonTaskResponse::from)
+                .toList();
+    }
     private void validateProjectMember(Long projectId, String requesterEmail) {
         if (!projectRepository.existsById(projectId)) {
             throw new CustomException(HttpStatus.NOT_FOUND, "프로젝트를 찾을 수 없습니다.");
