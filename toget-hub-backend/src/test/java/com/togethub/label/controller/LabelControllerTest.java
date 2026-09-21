@@ -20,11 +20,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -283,5 +285,101 @@ class LabelControllerTest {
 
         // then
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+    }
+
+    @Test
+    @DisplayName("LABEL-009 프로젝트 멤버는 프로젝트의 라벨 목록을 조회할 수 있다")
+    void getLabels() {
+        // given
+        Long projectId = 100L;
+        String memberEmail = "member@test.com";
+
+        Project project = mock(Project.class);
+        when(project.getId()).thenReturn(projectId);
+
+        Label urgent = new Label(project, "긴급", LabelColor.RED);
+        Label later = new Label(project, "나중에", LabelColor.GRAY);
+
+        when(projectRepository.findById(projectId))
+                .thenReturn(Optional.of(project));
+        when(projectMemberRepository.existsByProjectIdAndUserEmail(projectId, memberEmail))
+                .thenReturn(true);
+        when(labelRepository.findByProjectIdOrderByIdAsc(projectId))
+                .thenReturn(List.of(urgent, later));
+
+        // when
+        List<LabelResponse> responses = labelService.getLabels(projectId, memberEmail);
+
+        // then
+        assertEquals(2, responses.size());
+        assertEquals("긴급", responses.get(0).name());
+        assertEquals(LabelColor.RED, responses.get(0).color());
+        assertEquals("#EF4444", responses.get(0).colorHex());
+        assertEquals("나중에", responses.get(1).name());
+        assertEquals(projectId, responses.get(1).projectId());
+    }
+
+    @Test
+    @DisplayName("LABEL-010 라벨이 없는 프로젝트는 빈 목록을 반환한다")
+    void getLabelsWhenNoLabels() {
+        // given
+        Long projectId = 100L;
+        String memberEmail = "member@test.com";
+
+        when(projectRepository.findById(projectId))
+                .thenReturn(Optional.of(mock(Project.class)));
+        when(projectMemberRepository.existsByProjectIdAndUserEmail(projectId, memberEmail))
+                .thenReturn(true);
+        when(labelRepository.findByProjectIdOrderByIdAsc(projectId))
+                .thenReturn(List.of());
+
+        // when
+        List<LabelResponse> responses = labelService.getLabels(projectId, memberEmail);
+
+        // then
+        assertTrue(responses.isEmpty());
+    }
+
+    @Test
+    @DisplayName("LABEL-011 프로젝트 멤버가 아니면 라벨 목록을 조회할 수 없다")
+    void rejectGetLabelsByNonMember() {
+        // given
+        Long projectId = 100L;
+        String outsiderEmail = "outsider@test.com";
+
+        when(projectRepository.findById(projectId))
+                .thenReturn(Optional.of(mock(Project.class)));
+        when(projectMemberRepository.existsByProjectIdAndUserEmail(projectId, outsiderEmail))
+                .thenReturn(false);
+
+        // when
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> labelService.getLabels(projectId, outsiderEmail)
+        );
+
+        // then
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+        verify(labelRepository, never()).findByProjectIdOrderByIdAsc(projectId);
+    }
+
+    @Test
+    @DisplayName("LABEL-013 존재하지 않는 프로젝트면 라벨 목록을 조회할 수 없다")
+    void rejectGetLabelsWhenProjectNotFound() {
+        // given
+        Long projectId = 999L;
+
+        when(projectRepository.findById(projectId))
+                .thenReturn(Optional.empty());
+
+        // when
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> labelService.getLabels(projectId, "member@test.com")
+        );
+
+        // then
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        verify(labelRepository, never()).findByProjectIdOrderByIdAsc(projectId);
     }
 }
