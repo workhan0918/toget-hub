@@ -60,8 +60,8 @@ class DashboardServiceTest {
     }
 
     @Test
-    @DisplayName("전체 태스크와 완료 태스크로 진척률을 계산하고 태스크가 없는 상태도 반환한다")
-    void getDashboard() {
+    @DisplayName("DASH-006 대시보드의 모든 통계 값을 정확하게 계산한다")
+    void calculateDashboardStatisticsExactly() {
         Long projectId = 1L;
         String email = "member@example.com";
         Status todo = status(10L, "해야할 일", true);
@@ -124,8 +124,8 @@ class DashboardServiceTest {
     }
 
     @Test
-    @DisplayName("태스크가 없으면 진척률은 0이고 모든 상태의 개수는 0이다")
-    void getEmptyDashboard() {
+    @DisplayName("DASH-002 태스크가 없는 프로젝트는 0개 기준 통계를 반환한다")
+    void getDashboardWithNoTasks() {
         Long projectId = 1L;
         String email = "member@example.com";
         Status done = status(30L, "완료", true);
@@ -153,8 +153,8 @@ class DashboardServiceTest {
     }
 
     @Test
-    @DisplayName("존재하지 않는 프로젝트는 404를 반환한다")
-    void projectNotFound() {
+    @DisplayName("DASH-004 존재하지 않는 프로젝트는 404를 반환한다")
+    void getDashboardForMissingProject() {
         when(projectRepository.existsById(999L)).thenReturn(false);
 
         CustomException exception = assertThrows(
@@ -167,8 +167,8 @@ class DashboardServiceTest {
     }
 
     @Test
-    @DisplayName("프로젝트 멤버가 아니면 403을 반환한다")
-    void forbiddenForNonMember() {
+    @DisplayName("DASH-003 프로젝트 비멤버가 조회하면 403을 반환한다")
+    void getDashboardAsNonMember() {
         Long projectId = 1L;
         String email = "outsider@example.com";
         when(projectRepository.existsById(projectId)).thenReturn(true);

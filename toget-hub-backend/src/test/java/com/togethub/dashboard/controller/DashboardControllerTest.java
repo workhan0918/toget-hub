@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -34,9 +35,18 @@ class DashboardControllerTest {
     private DashboardService dashboardService;
 
     @Test
-    @DisplayName("프로젝트 대시보드 통계를 조회한다")
+    @DisplayName("DASH-005 대시보드 조회 실패 - 인증 헤더가 없다")
+    void getDashboardWithoutAuthentication() throws Exception {
+        mockMvc.perform(get("/api/v1/projects/{projectId}/dashboard", 1L))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(dashboardService);
+    }
+
+    @Test
+    @DisplayName("DASH-001 프로젝트 멤버가 대시보드 통계를 정상 조회한다")
     @WithMockUser(username = "member@example.com")
-    void getDashboard() throws Exception {
+    void getDashboardSuccessfully() throws Exception {
         Long projectId = 1L;
         Map<String, Long> statusStats = new LinkedHashMap<>();
         statusStats.put("해야할 일", 1L);
