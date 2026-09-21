@@ -67,6 +67,18 @@ public class LabelService {
         return LabelResponse.from(label);
     }
 
+    // LABEL-04 라벨 삭제
+    @Transactional
+    public void delete(Long projectId, Long labelId, String requesterEmail) {
+        getProject(projectId);
+
+        if (!projectMemberRepository.existsByProjectIdAndUserEmail(projectId, requesterEmail)) {
+            throw new CustomException(HttpStatus.FORBIDDEN, "프로젝트 멤버만 라벨을 삭제할 수 있습니다.");
+        }
+
+        labelRepository.delete(findLabelInProjectOrThrow(projectId, labelId));
+    }
+
     private Project getProject(Long projectId) {
         return projectRepository.findById(projectId)
                 .orElseThrow(() -> new CustomException(

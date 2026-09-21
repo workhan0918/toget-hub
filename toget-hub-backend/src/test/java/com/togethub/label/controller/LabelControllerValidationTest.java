@@ -24,11 +24,14 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -235,6 +238,26 @@ class LabelControllerValidationTest {
                 .andExpect(jsonPath("$[0].name").value("긴급"))
                 .andExpect(jsonPath("$[0].color").value("RED"))
                 .andExpect(jsonPath("$[1].name").value("나중에"));
+    }
+
+    @Test
+    @WithMockUser(username = "member@test.com")
+    @DisplayName("LABEL-023 라벨 삭제 성공 - 204와 본문 없음")
+    void deleteLabel_success() throws Exception {
+        mockMvc.perform(delete("/api/v1/projects/{projectId}/labels/{labelId}", 1L, 1L))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        verify(labelService).delete(1L, 1L, "member@test.com");
+    }
+
+    @Test
+    @DisplayName("LABEL-025 라벨 삭제 실패 - 인증 헤더가 없다")
+    void deleteLabel_noAuthentication() throws Exception {
+        mockMvc.perform(delete("/api/v1/projects/{projectId}/labels/{labelId}", 1L, 1L))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(labelService);
     }
 
     @Test
