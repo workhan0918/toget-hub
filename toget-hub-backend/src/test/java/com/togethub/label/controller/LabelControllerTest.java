@@ -364,6 +364,151 @@ class LabelControllerTest {
     }
 
     @Test
+    @DisplayName("LABEL-023 프로젝트 멤버는 라벨을 삭제할 수 있다")
+    void deleteLabel() {
+        // given
+        Long projectId = 100L;
+        Long labelId = 1L;
+        String memberEmail = "member@test.com";
+
+        Project project = mock(Project.class);
+        when(project.getId()).thenReturn(projectId);
+        Label label = new Label(project, "긴급", LabelColor.RED);
+
+        when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+        when(projectMemberRepository.existsByProjectIdAndUserEmail(projectId, memberEmail)).thenReturn(true);
+        when(labelRepository.findById(labelId)).thenReturn(Optional.of(label));
+
+        // when
+        labelService.delete(projectId, labelId, memberEmail);
+
+        // then
+        verify(labelRepository).delete(label);
+    }
+
+    @Test
+    @DisplayName("LABEL-024 프로젝트 멤버가 아니면 라벨을 삭제할 수 없다")
+    void rejectDeleteByNonMember() {
+        // given
+        Long projectId = 100L;
+        Long labelId = 1L;
+        String outsiderEmail = "outsider@test.com";
+
+        when(projectRepository.findById(projectId)).thenReturn(Optional.of(mock(Project.class)));
+        when(projectMemberRepository.existsByProjectIdAndUserEmail(projectId, outsiderEmail)).thenReturn(false);
+
+        // when
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> labelService.delete(projectId, labelId, outsiderEmail)
+        );
+
+        // then
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+        verify(labelRepository, never()).delete(any(Label.class));
+    }
+
+    @Test
+    @DisplayName("LABEL-026 존재하지 않는 프로젝트면 라벨을 삭제할 수 없다")
+    void rejectDeleteWhenProjectNotFound() {
+        // given
+        Long projectId = 999L;
+
+        when(projectRepository.findById(projectId)).thenReturn(Optional.empty());
+
+        // when
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> labelService.delete(projectId, 1L, "member@test.com")
+        );
+
+        // then
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        verify(labelRepository, never()).delete(any(Label.class));
+    }
+
+    @Test
+    @DisplayName("LABEL-027 존재하지 않는 라벨이면 삭제할 수 없다")
+    void rejectDeleteWhenLabelNotFound() {
+        // given
+        Long projectId = 100L;
+        Long labelId = 999L;
+        String memberEmail = "member@test.com";
+
+        when(projectRepository.findById(projectId)).thenReturn(Optional.of(mock(Project.class)));
+        when(projectMemberRepository.existsByProjectIdAndUserEmail(projectId, memberEmail)).thenReturn(true);
+        when(labelRepository.findById(labelId)).thenReturn(Optional.empty());
+
+        // when
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> labelService.delete(projectId, labelId, memberEmail)
+        );
+
+        // then
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        verify(labelRepository, never()).delete(any(Label.class));
+    }
+
+    @Test
+    @DisplayName("LABEL-028 이미 삭제된 라벨을 다시 삭제하면 404다")
+    void rejectDeleteAlreadyDeletedLabel() {
+        // given
+        Long projectId = 100L;
+        Long labelId = 1L;
+        String memberEmail = "member@test.com";
+
+        Project project = mock(Project.class);
+        when(project.getId()).thenReturn(projectId);
+        Label label = new Label(project, "긴급", LabelColor.RED);
+
+        when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
+        when(projectMemberRepository.existsByProjectIdAndUserEmail(projectId, memberEmail)).thenReturn(true);
+        when(labelRepository.findById(labelId))
+                .thenReturn(Optional.of(label))
+                .thenReturn(Optional.empty());
+
+        labelService.delete(projectId, labelId, memberEmail);
+
+        // when
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> labelService.delete(projectId, labelId, memberEmail)
+        );
+
+        // then
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        verify(labelRepository).delete(label);
+    }
+
+    @Test
+    @DisplayName("LABEL-029 다른 프로젝트 소속 라벨이면 삭제할 수 없다")
+    void rejectDeleteWhenLabelBelongsToAnotherProject() {
+        // given
+        Long projectId = 100L;
+        Long labelId = 1L;
+        String memberEmail = "member@test.com";
+
+        Project otherProject = mock(Project.class);
+        when(otherProject.getId()).thenReturn(200L);
+        Label label = new Label(otherProject, "긴급", LabelColor.RED);
+
+        when(projectRepository.findById(projectId)).thenReturn(Optional.of(mock(Project.class)));
+        when(projectMemberRepository.existsByProjectIdAndUserEmail(projectId, memberEmail)).thenReturn(true);
+        when(labelRepository.findById(labelId)).thenReturn(Optional.of(label));
+
+        // when
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> labelService.delete(projectId, labelId, memberEmail)
+        );
+
+        // then
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        verify(labelRepository, never()).delete(any(Label.class));
+    }
+
+    @Test
     @DisplayName("LABEL-013 존재하지 않는 프로젝트면 라벨 목록을 조회할 수 없다")
     void rejectGetLabelsWhenProjectNotFound() {
         // given
