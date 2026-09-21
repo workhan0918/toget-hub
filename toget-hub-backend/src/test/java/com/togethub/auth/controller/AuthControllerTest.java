@@ -220,6 +220,132 @@ class AuthControllerTest {
     }
 
     @Test
+    @DisplayName("AUTH-015 회원가입 성공 - 비밀번호가 정확히 8자다")
+    void signup_passwordExactlyMinimumLength() throws Exception {
+        // given
+        SignupRequest request = new SignupRequest(
+                "test@email.com",
+                "12345678",
+                "한태우",
+                "hanhan",
+                "010-1234-5678"
+        );
+        SignupResponse response = new SignupResponse(
+                1L,
+                request.email(),
+                request.name(),
+                request.nickname(),
+                request.phone()
+        );
+
+        Mockito.when(authService.signup(any(SignupRequest.class)))
+                .thenReturn(response);
+
+        // when & then
+        mockMvc.perform(post("/api/v1/auth/signup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value(request.email()));
+
+        verify(authService).signup(any(SignupRequest.class));
+    }
+
+    @Test
+    @DisplayName("AUTH-006 회원가입 성공 - 이메일이 정확히 255자다")
+    void signup_emailExactlyMaximumLength() throws Exception {
+        // given
+        String email = "a".repeat(64)
+                + "@"
+                + "b".repeat(63)
+                + "."
+                + "c".repeat(63)
+                + "."
+                + "d".repeat(58)
+                + ".com";
+        assert email.length() == 255;
+
+        SignupRequest request = new SignupRequest(
+                email,
+                "password123",
+                "한태우",
+                "hanhan",
+                "010-1234-5678"
+        );
+        Mockito.when(authService.signup(any(SignupRequest.class)))
+                .thenReturn(new SignupResponse(
+                        1L,
+                        request.email(),
+                        request.name(),
+                        request.nickname(),
+                        request.phone()
+                ));
+
+        // when & then
+        mockMvc.perform(post("/api/v1/auth/signup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value(email));
+    }
+
+    @Test
+    @DisplayName("AUTH-006 회원가입 실패 - 이메일이 256자다")
+    void signup_emailOverMaximumLength() throws Exception {
+        // given
+        String email = "a".repeat(64)
+                + "@"
+                + "b".repeat(63)
+                + "."
+                + "c".repeat(63)
+                + "."
+                + "d".repeat(58)
+                + ".comx";
+        assert email.length() == 256;
+
+        SignupRequest request = new SignupRequest(
+                email,
+                "password123",
+                "한태우",
+                "hanhan",
+                "010-1234-5678"
+        );
+
+        // when & then
+        mockMvc.perform(post("/api/v1/auth/signup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.email")
+                        .value("이메일은 최대 255자까지만 입력 가능합니다."));
+
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    @DisplayName("AUTH-016 회원가입 실패 - 연락처가 누락됐다")
+    void signup_phoneMissing() throws Exception {
+        // given
+        SignupRequest request = new SignupRequest(
+                "test@email.com",
+                "password123",
+                "한태우",
+                "hanhan",
+                null
+        );
+
+        // when & then
+        mockMvc.perform(post("/api/v1/auth/signup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.phone")
+                        .value(" 전화번호는 필수 입력 값입니다."));
+
+        verifyNoInteractions(authService);
+    }
+
+    @Test
     @DisplayName("회원가입 실패 - 입력값이 최대 길이를 초과한다")
     void signup_fieldsTooLong() throws Exception {
         // given
@@ -285,5 +411,28 @@ class AuthControllerTest {
                         .value("리프레시 토큰은 필수입니다."));
 
         verifyNoInteractions(authService);
+    }
+
+    @Test
+    @DisplayName("AUTH-014 토큰 재발급 실패 - 만료·위조된 리프레시 토큰")
+    void refresh_invalidRefreshToken() throws Exception {
+        // given
+        RefreshRequest request = new RefreshRequest("expired-or-forged-token");
+        Mockito.when(authService.refresh(any(RefreshRequest.class)))
+                .thenThrow(new CustomException(
+                        HttpStatus.UNAUTHORIZED,
+                        "리프레시 토큰이 유효하지 않습니다."
+                ));
+
+        // when & then
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message")
+                        .value("리프레시 토큰이 유효하지 않습니다."));
+
+        verify(authService).refresh(any(RefreshRequest.class));
     }
 }
