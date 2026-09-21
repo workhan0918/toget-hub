@@ -5,6 +5,7 @@ import com.togethub.common.config.SecurityConfig;
 import com.togethub.task.dto.request.TaskCreateRequest;
 import com.togethub.task.dto.request.TaskStatusUpdateRequest;
 import com.togethub.task.dto.request.TaskUpdateRequest;
+import com.togethub.task.dto.response.TaskResponse;
 import com.togethub.task.service.TaskService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,7 +18,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -76,6 +82,43 @@ class TaskControllerValidationTest {
 
     @Test
     @WithMockUser(username = "owner@test.com")
+    @DisplayName("TASK-005 태스크 생성 성공 - title이 정확히 300자다")
+    void create_titleExactlyMaxLength() throws Exception {
+        TaskCreateRequest request = new TaskCreateRequest(null, "가".repeat(300), null, null, null);
+
+        TaskResponse response = TaskResponse.builder()
+                .id(1L)
+                .projectId(1L)
+                .creatorId(1L)
+                .title(request.title())
+                .statusId(1L)
+                .build();
+
+        when(taskService.createTask(anyLong(), anyLong(), any(TaskCreateRequest.class)))
+                .thenReturn(response);
+
+        mockMvc.perform(post("/api/v1/projects/{projectId}/tasks", 1L)
+                        .header("X-USER-ID", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    @DisplayName("TASK-002 태스크 생성 실패 - 인증 헤더가 없다")
+    void create_noAuthentication() throws Exception {
+        TaskCreateRequest request = new TaskCreateRequest(null, "제목", null, null, null);
+
+        mockMvc.perform(post("/api/v1/projects/{projectId}/tasks", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(taskService);
+    }
+
+    @Test
+    @WithMockUser(username = "owner@test.com")
     @DisplayName("태스크 수정 실패 - title이 공백이다")
     void update_blankTitle() throws Exception {
         TaskUpdateRequest request = new TaskUpdateRequest("   ", null, null, null, null);
@@ -107,6 +150,48 @@ class TaskControllerValidationTest {
     }
 
     @Test
+    @DisplayName("TASKU-003 태스크 수정 실패 - 인증 헤더가 없다")
+    void update_noAuthentication() throws Exception {
+        TaskUpdateRequest request = new TaskUpdateRequest("제목", null, null, null, null);
+
+        mockMvc.perform(put("/api/v1/projects/{projectId}/tasks/{taskId}", 1L, 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(taskService);
+    }
+
+    @Test
+    @WithMockUser(username = "owner@test.com")
+    @DisplayName("TASKL-003 태스크 목록 조회 실패 - status 필터 값이 잘못됐다")
+    void getTasks_invalidStatusFilter() throws Exception {
+        mockMvc.perform(get("/api/v1/projects/{projectId}/tasks", 1L)
+                        .param("status", "INVALID"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(taskService);
+    }
+
+    @Test
+    @DisplayName("TASKL-005 태스크 목록 조회 실패 - 인증 헤더가 없다")
+    void getTasks_noAuthentication() throws Exception {
+        mockMvc.perform(get("/api/v1/projects/{projectId}/tasks", 1L))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(taskService);
+    }
+
+    @Test
+    @DisplayName("TASKD-002 태스크 상세 조회 실패 - 인증 헤더가 없다")
+    void getTask_noAuthentication() throws Exception {
+        mockMvc.perform(get("/api/v1/projects/{projectId}/tasks/{taskId}", 1L, 1L))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(taskService);
+    }
+
+    @Test
     @WithMockUser(username = "owner@test.com")
     @DisplayName("태스크 상태 변경 실패 - position이 음수다")
     void changeStatus_negativePosition() throws Exception {
@@ -118,6 +203,42 @@ class TaskControllerValidationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.errors.position").value("position은 0 이상이어야 합니다."));
+
+        verifyNoInteractions(taskService);
+    }
+
+    @Test
+    @WithMockUser(username = "owner@test.com")
+    @DisplayName("TASKS-002 태스크 상태 변경 실패 - statusId에 잘못된 값을 보낸다")
+    void changeStatus_invalidStatusValue() throws Exception {
+        String requestJson = "{\"statusId\":\"INVALID\"}";
+
+        mockMvc.perform(patch("/api/v1/projects/{projectId}/tasks/{taskId}/status", 1L, 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(taskService);
+    }
+
+    @Test
+    @DisplayName("TASKS-004 태스크 상태 변경 실패 - 인증 헤더가 없다")
+    void changeStatus_noAuthentication() throws Exception {
+        TaskStatusUpdateRequest request = new TaskStatusUpdateRequest(2L, 0);
+
+        mockMvc.perform(patch("/api/v1/projects/{projectId}/tasks/{taskId}/status", 1L, 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(taskService);
+    }
+
+    @Test
+    @DisplayName("TASKDEL-001 태스크 삭제 실패 - 인증 헤더가 없다")
+    void delete_noAuthentication() throws Exception {
+        mockMvc.perform(delete("/api/v1/projects/{projectId}/tasks/{taskId}", 1L, 1L))
+                .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(taskService);
     }

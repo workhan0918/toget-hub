@@ -107,7 +107,7 @@ class TaskControllerTest {
                 .comments(List.of(comment))
                 .build();
 
-        Mockito.when(taskService.getTask(projectId, taskId)).thenReturn(response);
+        Mockito.when(taskService.getTask(eq(projectId), eq(taskId), anyString())).thenReturn(response);
 
         // when & then
         mockMvc.perform(get("/api/v1/projects/{projectId}/tasks/{taskId}", projectId, taskId))

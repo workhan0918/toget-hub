@@ -36,9 +36,10 @@ public class TaskController {
     @GetMapping("/{taskId}")
     public ResponseEntity<TaskDetailResponse> getTask(
             @PathVariable Long projectId,
-            @PathVariable Long taskId
+            @PathVariable Long taskId,
+            Authentication authentication
     ) {
-        return ResponseEntity.ok(taskService.getTask(projectId, taskId));
+        return ResponseEntity.ok(taskService.getTask(projectId, taskId, authentication.getName()));
     }
 
     // B-07

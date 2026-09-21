@@ -66,7 +66,21 @@ public class TaskService {
     }
 
     // [R] Read - 단건 상세 조회 (댓글 목록 포함)
-    public TaskDetailResponse getTask(Long projectId, Long taskId) {
+    public TaskDetailResponse getTask(Long projectId, Long taskId, String requesterEmail) {
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new CustomException(HttpStatus.NOT_FOUND, "해당 프로젝트를 찾을 수 없습니다. id=" + projectId));
+
+        User requester = userRepository.findByEmail(requesterEmail)
+                .orElseThrow(() -> new CustomException(HttpStatus.NOT_FOUND, "유저를 찾을 수 없습니다."));
+
+        boolean isProjectMember = projectMemberRepository.existsByProjectIdAndUserId(projectId, requester.getId());
+        boolean isWorkspaceMember = workspaceMemberRepository.existsByWorkspacesIdAndUserId(project.getWorkspace().getId(), requester.getId());
+
+        // 워크스페이스에 속해있되 프로젝트 소속이 아닌 멤버는 조회(Read)까지는 허용, 그 외엔 차단
+        if (!isProjectMember && !isWorkspaceMember) {
+            throw new CustomException(HttpStatus.FORBIDDEN, "권한이 없습니다.");
+        }
+
         Task task = findTaskInProjectOrThrow(projectId, taskId);
 
         List<CommentResponse> comments = commentRepository.findAllWithAuthorAndParentByTaskId(taskId).stream()
