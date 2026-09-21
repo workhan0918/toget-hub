@@ -439,4 +439,93 @@ class ProjectControllerTest {
         verify(projectRepository, never()).save(any(Project.class));
     }
 
+    @Test
+    @DisplayName("PROJ-003 존재하지 않는 워크스페이스에는 프로젝트를 생성할 수 없다")
+    void create_workspaceNotFound() {
+        when(workspaceRepository.findById(999L)).thenReturn(Optional.empty());
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> projectService.create(
+                        999L,
+                        "owner@test.com",
+                        new ProjectCreateRequest("프로젝트", "설명")
+                )
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        verifyNoInteractions(userRepository, projectRepository);
+    }
+
+    @Test
+    @DisplayName("PROJD-003 존재하지 않는 프로젝트는 상세 조회할 수 없다")
+    void getProjectDetail_projectNotFound() {
+        when(projectRepository.findById(999L)).thenReturn(Optional.empty());
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> projectService.getDetail(999L, "member@test.com")
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        verifyNoInteractions(userRepository, projectMemberRepository);
+    }
+
+    @Test
+    @DisplayName("PROJU-004 존재하지 않는 프로젝트는 수정할 수 없다")
+    void updateProject_projectNotFound() {
+        when(projectRepository.findById(999L)).thenReturn(Optional.empty());
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> projectService.update(
+                        999L,
+                        "owner@test.com",
+                        new ProjectUpdateRequest("수정", "설명")
+                )
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        verifyNoInteractions(userRepository);
+    }
+
+    @Test
+    @DisplayName("PROJD-006 프로젝트 MEMBER는 프로젝트를 삭제할 수 없다")
+    void deleteProjectByMember() {
+        User owner = mock(User.class);
+        User member = mock(User.class);
+        Workspaces workspace = mock(Workspaces.class);
+        Project project = new Project(workspace, "프로젝트", "설명", owner);
+
+        when(projectRepository.findById(100L)).thenReturn(Optional.of(project));
+        when(userRepository.findByEmail("member@test.com")).thenReturn(Optional.of(member));
+        when(owner.getId()).thenReturn(1L);
+        when(member.getId()).thenReturn(2L);
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> projectService.delete(100L, "member@test.com")
+        );
+
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+        verifyNoInteractions(commentRepository, taskRepository, statusRepository,
+                projectMemberRepository);
+        verify(projectRepository, never()).delete(any(Project.class));
+    }
+
+    @Test
+    @DisplayName("PROJD-008 존재하지 않는 프로젝트는 삭제할 수 없다")
+    void deleteProject_projectNotFound() {
+        when(projectRepository.findById(999L)).thenReturn(Optional.empty());
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> projectService.delete(999L, "owner@test.com")
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        verifyNoInteractions(userRepository, commentRepository, taskRepository,
+                statusRepository, projectMemberRepository);
+    }
+
 }

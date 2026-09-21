@@ -165,6 +165,87 @@ class ProjectMemberServiceTest {
         verify(projectMemberRepository, never()).findByProjectIdWithUser(any());
     }
 
+    @Test
+    @DisplayName("PM-009 프로젝트 OWNER는 프로젝트 멤버를 제거할 수 있다")
+    void removeMember() {
+        Project project = project();
+        User owner = user("owner@test.com", 1L);
+        User target = user("member@test.com", 2L);
+        ProjectMember projectMember = new ProjectMember(project, target, MemberRole.MEMBER);
+
+        when(projectRepository.findById(10L)).thenReturn(Optional.of(project));
+        when(userRepository.findById(2L)).thenReturn(Optional.of(target));
+        when(userRepository.findByEmail(owner.getEmail())).thenReturn(Optional.of(owner));
+        when(projectMemberRepository.findByProjectIdAndUserId(10L, 2L))
+                .thenReturn(Optional.of(projectMember));
+
+        projectMemberService.removeMember(10L, owner.getEmail(), 2L);
+
+        verify(projectMemberRepository).delete(projectMember);
+    }
+
+    @Test
+    @DisplayName("PM-010 프로젝트 OWNER는 자기 자신을 제거할 수 없다")
+    void removeMember_ownerSelf() {
+        Project project = project();
+        User owner = user("owner@test.com", 1L);
+
+        when(projectRepository.findById(10L)).thenReturn(Optional.of(project));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(owner));
+        when(userRepository.findByEmail(owner.getEmail())).thenReturn(Optional.of(owner));
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> projectMemberService.removeMember(10L, owner.getEmail(), 1L)
+        );
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatus());
+        verify(projectMemberRepository, never()).delete(any(ProjectMember.class));
+    }
+
+    @Test
+    @DisplayName("PM-011 프로젝트 OWNER가 아니면 멤버를 제거할 수 없다")
+    void removeMemberByNonOwner() {
+        Project project = project();
+        User owner = user("owner@test.com", 1L);
+        User requester = user("member@test.com", 2L);
+        User target = user("target@test.com", 3L);
+
+        when(projectRepository.findById(10L)).thenReturn(Optional.of(project));
+        when(userRepository.findById(3L)).thenReturn(Optional.of(target));
+        when(userRepository.findByEmail(requester.getEmail())).thenReturn(Optional.of(requester));
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> projectMemberService.removeMember(10L, requester.getEmail(), 3L)
+        );
+
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+        verify(projectMemberRepository, never()).delete(any(ProjectMember.class));
+    }
+
+    @Test
+    @DisplayName("PM-012 프로젝트에 속하지 않은 멤버는 제거할 수 없다")
+    void removeMember_notFound() {
+        Project project = project();
+        User owner = user("owner@test.com", 1L);
+        User target = user("target@test.com", 3L);
+
+        when(projectRepository.findById(10L)).thenReturn(Optional.of(project));
+        when(userRepository.findById(3L)).thenReturn(Optional.of(target));
+        when(userRepository.findByEmail(owner.getEmail())).thenReturn(Optional.of(owner));
+        when(projectMemberRepository.findByProjectIdAndUserId(10L, 3L))
+                .thenReturn(Optional.empty());
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> projectMemberService.removeMember(10L, owner.getEmail(), 3L)
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        verify(projectMemberRepository, never()).delete(any(ProjectMember.class));
+    }
+
     private Project project() {
         Workspaces workspace = mock(Workspaces.class);
         User owner = user("owner@test.com", 1L);
