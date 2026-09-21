@@ -1,5 +1,6 @@
 package com.togethub.task.controller;
 
+import com.togethub.task.dto.request.TaskBulkDeleteRequest;
 import com.togethub.task.dto.request.TaskCreateRequest;
 import com.togethub.task.dto.request.TaskStatusUpdateRequest;
 import com.togethub.task.dto.request.TaskUpdateRequest;
@@ -82,6 +83,22 @@ public class TaskController {
             Authentication authentication
     ) {
         taskService.deleteTask(projectId, taskId, authentication.getName());
+        return ResponseEntity.noContent().build();
+    }
+
+    // TK-08
+    @DeleteMapping
+    public ResponseEntity<Void> deleteTasks(
+            @PathVariable Long projectId,
+            @Valid @RequestBody TaskBulkDeleteRequest request,
+            Authentication authentication
+    ) {
+        taskService.deleteTasks(
+                projectId,
+                authentication.getName(),
+                request
+        );
+
         return ResponseEntity.noContent().build();
     }
 }

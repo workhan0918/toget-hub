@@ -3,6 +3,7 @@ package com.togethub.task.controller;
 import com.togethub.auth.jwt.JwtTokenProvider;
 import com.togethub.comment.dto.response.CommentResponse;
 import com.togethub.common.config.SecurityConfig;
+import com.togethub.task.dto.request.TaskBulkDeleteRequest;
 import com.togethub.task.dto.request.TaskCreateRequest;
 import com.togethub.task.dto.request.TaskStatusUpdateRequest;
 import com.togethub.task.dto.request.TaskUpdateRequest;
@@ -202,6 +203,25 @@ class TaskControllerTest {
         // when & then
         mockMvc.perform(delete("/api/v1/projects/{projectId}/tasks/{taskId}", projectId, taskId))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("TASKBULK-001 태스크 다중 삭제 성공")
+    @WithMockUser(username = "owner@test.com")
+    void deleteTasksTest() throws Exception {
+        Long projectId = 100L;
+        TaskBulkDeleteRequest request = new TaskBulkDeleteRequest(List.of(1L, 2L));
+
+        mockMvc.perform(delete("/api/v1/projects/{projectId}/tasks", projectId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isNoContent());
+
+        Mockito.verify(taskService).deleteTasks(
+                eq(projectId),
+                eq("owner@test.com"),
+                ArgumentMatchers.any(TaskBulkDeleteRequest.class)
+        );
     }
 
     @Test

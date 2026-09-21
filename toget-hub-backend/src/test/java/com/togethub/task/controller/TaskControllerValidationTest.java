@@ -2,6 +2,7 @@ package com.togethub.task.controller;
 
 import com.togethub.auth.jwt.JwtTokenProvider;
 import com.togethub.common.config.SecurityConfig;
+import com.togethub.task.dto.request.TaskBulkDeleteRequest;
 import com.togethub.task.dto.request.TaskCreateRequest;
 import com.togethub.task.dto.request.TaskStatusUpdateRequest;
 import com.togethub.task.dto.request.TaskUpdateRequest;
@@ -242,6 +243,66 @@ class TaskControllerValidationTest {
     @DisplayName("TASKDEL-001 태스크 삭제 실패 - 인증 헤더가 없다")
     void delete_noAuthentication() throws Exception {
         mockMvc.perform(delete("/api/v1/projects/{projectId}/tasks/{taskId}", 1L, 1L))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(taskService);
+    }
+
+    @Test
+    @WithMockUser(username = "owner@test.com")
+    @DisplayName("TASKBULK-008 태스크 다중 삭제 실패 - taskIds가 비어 있다")
+    void deleteTasks_emptyTaskIds() throws Exception {
+        TaskBulkDeleteRequest request = new TaskBulkDeleteRequest(List.of());
+
+        mockMvc.perform(delete("/api/v1/projects/{projectId}/tasks", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.errors.taskIds")
+                        .value("삭제할 태스크 ID는 1개 이상이어야 합니다."));
+
+        verifyNoInteractions(taskService);
+    }
+
+    @Test
+    @WithMockUser(username = "owner@test.com")
+    @DisplayName("TASKBULK-009 태스크 다중 삭제 실패 - null ID가 포함되어 있다")
+    void deleteTasks_nullTaskId() throws Exception {
+        String requestJson = "{\"taskIds\":[1,null]}";
+
+        mockMvc.perform(delete("/api/v1/projects/{projectId}/tasks", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        verifyNoInteractions(taskService);
+    }
+
+    @Test
+    @WithMockUser(username = "owner@test.com")
+    @DisplayName("TASKBULK-010 태스크 다중 삭제 실패 - 0 이하 ID가 포함되어 있다")
+    void deleteTasks_nonPositiveTaskId() throws Exception {
+        TaskBulkDeleteRequest request = new TaskBulkDeleteRequest(List.of(1L, 0L));
+
+        mockMvc.perform(delete("/api/v1/projects/{projectId}/tasks", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        verifyNoInteractions(taskService);
+    }
+
+    @Test
+    @DisplayName("TASKBULK-011 태스크 다중 삭제 실패 - 인증 정보가 없다")
+    void deleteTasks_noAuthentication() throws Exception {
+        TaskBulkDeleteRequest request = new TaskBulkDeleteRequest(List.of(1L, 2L));
+
+        mockMvc.perform(delete("/api/v1/projects/{projectId}/tasks", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(taskService);
