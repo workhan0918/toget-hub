@@ -5,6 +5,8 @@ import com.togethub.auth.repository.UserRepository;
 import com.togethub.comment.dto.response.CommentResponse;
 import com.togethub.comment.repository.CommentRepository;
 import com.togethub.common.exception.CustomException;
+import com.togethub.label.domain.Label;
+import com.togethub.label.repository.LabelRepository;
 import com.togethub.project.domain.Project;
 import com.togethub.project.repository.ProjectMemberRepository;
 import com.togethub.project.repository.ProjectRepository;
@@ -24,8 +26,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -39,6 +46,7 @@ public class TaskService {
     private final StatusRepository statusRepository;
     private final UserRepository userRepository;
     private final WorkspaceMemberRepository workspaceMemberRepository;
+    private final LabelRepository labelRepository;
 
     // 프로젝트 생성 시 자동으로 만들어지는 기본 상태 3종의 영문 별칭
     private static final Map<String, String> STATUS_ALIASES = Map.of(
@@ -56,6 +64,7 @@ public class TaskService {
         Long statusId = request.statusId() != null
                 ? request.statusId()
                 : resolveDefaultStatusId(projectId);
+        List<Label> labels = resolveLabels(projectId, request.labelIds());
 
         Task task = Task.builder()
                 .projectId(projectId)
@@ -65,6 +74,7 @@ public class TaskService {
                 .description(request.description())     // getDescription() -> description()
                 .statusId(statusId)
                 .dueDate(request.dueDate())              // 미설정 시 null 그대로 저장 (ERD 스펙)
+                .labels(new LinkedHashSet<>(labels))
                 .build();
 
         return TaskResponse.from(taskRepository.save(task));
@@ -115,8 +125,23 @@ public class TaskService {
                 ? taskRepository.findByProjectIdAndStatusId(projectId, resolveStatusId(projectId, status))
                 : taskRepository.findByProjectId(projectId);
 
+        Map<Long, Long> commentCounts = tasks.isEmpty()
+                ? Map.of()
+                : commentRepository.countByProjectId(projectId).stream()
+                        .collect(Collectors.toMap(
+                                CommentRepository.TaskCommentCount::getTaskId,
+                                CommentRepository.TaskCommentCount::getCommentCount
+                        ));
+
         return java.util.stream.IntStream.range(0, tasks.size())
-                .mapToObj(i -> TaskResponse.of(tasks.get(i), (long) (i + 1)))
+                .mapToObj(i -> {
+                    Task task = tasks.get(i);
+                    return TaskResponse.of(
+                            task,
+                            (long) (i + 1),
+                            commentCounts.getOrDefault(task.getId(), 0L)
+                    );
+                })
                 .toList();
     }
 
@@ -138,6 +163,9 @@ public class TaskService {
                 request.statusId(),
                 request.dueDate()
         );
+        if (request.labelIds() != null) {
+            task.replaceLabels(resolveLabels(projectId, request.labelIds()));
+        }
 
         return TaskResponse.from(task);
     }
@@ -174,6 +202,7 @@ public class TaskService {
             throw new CustomException(HttpStatus.FORBIDDEN, "태스크 생성자 또는 프로젝트 OWNER만 삭제할 수 있습니다.");
         }
 
+        commentRepository.deleteAllByTaskId(taskId);
         taskRepository.delete(task);
     }
 
@@ -247,6 +276,28 @@ public class TaskService {
         }
     }
 
+    private List<Label> resolveLabels(Long projectId, List<Long> labelIds) {
+        if (labelIds == null || labelIds.isEmpty()) {
+            return List.of();
+        }
+
+        LinkedHashSet<Long> uniqueIds = new LinkedHashSet<>(labelIds);
+        if (uniqueIds.size() != labelIds.size()) {
+            throw new CustomException(HttpStatus.BAD_REQUEST, "중복된 라벨 ID는 포함할 수 없습니다.");
+        }
+
+        Map<Long, Label> labelsById = labelRepository.findAllInProject(projectId, uniqueIds).stream()
+                .collect(Collectors.toMap(Label::getId, Function.identity()));
+
+        if (labelsById.size() != uniqueIds.size()) {
+            throw new CustomException(HttpStatus.BAD_REQUEST, "해당 프로젝트에 존재하지 않는 라벨이 포함되어 있습니다.");
+        }
+
+        return uniqueIds.stream()
+                .map(labelsById::get)
+                .toList();
+    }
+
     // FRONT-02 태스크 다중 삭제
     @Transactional
     public void deleteTasks(
@@ -290,6 +341,7 @@ public class TaskService {
             );
         }
 
+        commentRepository.deleteAllByTaskIds(request.taskIds());
         taskRepository.deleteAll(tasks);
     }
 }

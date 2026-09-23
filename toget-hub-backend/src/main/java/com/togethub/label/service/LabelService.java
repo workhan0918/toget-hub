@@ -76,7 +76,9 @@ public class LabelService {
             throw new CustomException(HttpStatus.FORBIDDEN, "프로젝트 멤버만 라벨을 삭제할 수 있습니다.");
         }
 
-        labelRepository.delete(findLabelInProjectOrThrow(projectId, labelId));
+        Label label = findLabelInProjectOrThrow(projectId, labelId);
+        labelRepository.deleteTaskLinks(labelId);
+        labelRepository.delete(label);
     }
 
     private Project getProject(Long projectId) {

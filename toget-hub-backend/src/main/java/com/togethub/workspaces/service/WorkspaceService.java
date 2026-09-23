@@ -4,6 +4,7 @@ import com.togethub.auth.domain.User;
 import com.togethub.auth.repository.UserRepository;
 import com.togethub.common.domain.MemberRole;
 import com.togethub.common.exception.CustomException;
+import com.togethub.invite.repository.WorkspaceInviteRepository;
 import com.togethub.project.repository.ProjectMemberRepository;
 import com.togethub.project.repository.ProjectRepository;
 import com.togethub.workspaces.domain.WorkspaceMember;
@@ -32,6 +33,7 @@ public class WorkspaceService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
     private final ProjectMemberRepository projectMemberRepository;
+    private final WorkspaceInviteRepository workspaceInviteRepository;
 
     // WORK-01
     @Transactional
@@ -98,6 +100,7 @@ public class WorkspaceService {
             throw new CustomException(HttpStatus.CONFLICT, "하위 프로젝트가 존재해 워크스페이스를 삭제할 수 없습니다.");
         }
 
+        workspaceInviteRepository.deleteByWorkspaceId(workSpaceId);
         workspaceMemberRepository.deleteAll(workspaceMemberRepository.findByWorkspacesId(workSpaceId));
         workspaceRepository.delete(workspaces);
     }

@@ -1,10 +1,14 @@
 package com.togethub.task.domain;
 
 import com.togethub.common.domain.BaseTimeEntity;
+import com.togethub.label.domain.Label;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "tasks")
@@ -40,6 +44,23 @@ public class Task extends BaseTimeEntity {
     @Column(nullable = false, columnDefinition = "integer default 0")
     private int position; // 칸반 보드 카드 순서 (기본값 0)
 
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "task_labels",
+            joinColumns = @JoinColumn(name = "task_id", nullable = false),
+            inverseJoinColumns = @JoinColumn(name = "label_id", nullable = false),
+            uniqueConstraints = @UniqueConstraint(
+                    name = "uk_task_labels_task_label",
+                    columnNames = {"task_id", "label_id"}
+            ),
+            indexes = {
+                    @Index(name = "idx_task_labels_task_id", columnList = "task_id"),
+                    @Index(name = "idx_task_labels_label_id", columnList = "label_id")
+            }
+    )
+    @Builder.Default
+    private Set<Label> labels = new LinkedHashSet<>();
+
     // 태스크 수정 메서드 (더티 체킹 활용)
     public void update(String title, String description, Long assigneeId, Long statusId, LocalDate dueDate) {
         this.title = title;
@@ -59,5 +80,10 @@ public class Task extends BaseTimeEntity {
         if (position != null) {
             this.position = position;
         }
+    }
+
+    public void replaceLabels(Collection<Label> labels) {
+        this.labels.clear();
+        this.labels.addAll(labels);
     }
 }

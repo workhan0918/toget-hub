@@ -87,12 +87,12 @@ class InviteServiceTest {
                 WORKSPACE_ID,
                 "member@test.com"
         )).thenReturn(false);
-        when(workspaceInviteRepository.existsByWorkspacesIdAndEmailIgnoreCaseAndStatusAndExpiresAtAfter(
+        when(workspaceInviteRepository.findFirstByWorkspacesIdAndEmailIgnoreCaseAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(
                 org.mockito.ArgumentMatchers.eq(WORKSPACE_ID),
                 org.mockito.ArgumentMatchers.eq("member@test.com"),
                 org.mockito.ArgumentMatchers.eq(InviteStatus.PENDING),
                 any(LocalDateTime.class)
-        )).thenReturn(false);
+        )).thenReturn(Optional.empty());
         when(workspaceInviteRepository.save(any(WorkspaceInvite.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -106,12 +106,15 @@ class InviteServiceTest {
         assertEquals(InviteStatus.PENDING, invitation.getStatus());
         assertEquals(response.token(), invitation.getToken());
         assertEquals(response.expiresAt(), invitation.getExpiresAt());
+        assertEquals(1, invitation.getSendCount());
+        assertEquals("http://localhost:5173/invitations/" + response.token(), response.inviteUrl());
         assertFalse(response.inviteUrl().contains("//invitations"));
 
         verify(gmailInviteMailService).sendInvitation(
                 "member@test.com",
                 "취업 준비",
                 response.inviteUrl(),
+                response.token(),
                 response.expiresAt()
         );
     }
@@ -139,7 +142,7 @@ class InviteServiceTest {
 
         assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
         verify(workspaceInviteRepository, never()).save(any());
-        verify(gmailInviteMailService, never()).sendInvitation(any(), any(), any(), any());
+        verify(gmailInviteMailService, never()).sendInvitation(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -168,11 +171,11 @@ class InviteServiceTest {
 
         assertEquals(HttpStatus.CONFLICT, exception.getStatus());
         verify(workspaceInviteRepository, never()).save(any());
-        verify(gmailInviteMailService, never()).sendInvitation(any(), any(), any(), any());
+        verify(gmailInviteMailService, never()).sendInvitation(any(), any(), any(), any(), any());
     }
 
     @Test
-    @DisplayName("INV-01 아직 유효한 초대가 있으면 중복 초대할 수 없다")
+    @DisplayName("INV-01 유효한 초대가 3회 발송됐으면 추가 발송을 거부한다")
     void createInvitation_pendingInvitation() {
         User owner = mock(User.class);
         Workspaces workspace = mock(Workspaces.class);
@@ -185,12 +188,16 @@ class InviteServiceTest {
                 WORKSPACE_ID,
                 "member@test.com"
         )).thenReturn(false);
-        when(workspaceInviteRepository.existsByWorkspacesIdAndEmailIgnoreCaseAndStatusAndExpiresAtAfter(
+        WorkspaceInvite existing = new WorkspaceInvite(workspace, "member@test.com", "existing-token", owner, LocalDateTime.now().plusHours(1));
+        existing.markSent();
+        existing.markSent();
+        existing.markSent();
+        when(workspaceInviteRepository.findFirstByWorkspacesIdAndEmailIgnoreCaseAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(
                 org.mockito.ArgumentMatchers.eq(WORKSPACE_ID),
                 org.mockito.ArgumentMatchers.eq("member@test.com"),
                 org.mockito.ArgumentMatchers.eq(InviteStatus.PENDING),
                 any(LocalDateTime.class)
-        )).thenReturn(true);
+        )).thenReturn(Optional.of(existing));
 
         CustomException exception = assertThrows(
                 CustomException.class,
@@ -201,9 +208,67 @@ class InviteServiceTest {
                 )
         );
 
-        assertEquals(HttpStatus.CONFLICT, exception.getStatus());
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, exception.getStatus());
         verify(workspaceInviteRepository, never()).save(any());
-        verify(gmailInviteMailService, never()).sendInvitation(any(), any(), any(), any());
+        verify(gmailInviteMailService, never()).sendInvitation(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("INV-01 같은 워크스페이스의 유효한 초대는 기존 코드로 3회까지 재전송한다")
+    void resendPendingInvitation() {
+        User owner = mock(User.class);
+        Workspaces workspace = mock(Workspaces.class);
+        WorkspaceInvite existing = new WorkspaceInvite(workspace, "member@test.com", "existing-token", owner, LocalDateTime.now().plusHours(1));
+        existing.markSent();
+
+        when(workspaceRepository.findById(WORKSPACE_ID)).thenReturn(Optional.of(workspace));
+        when(userRepository.findByEmail(OWNER_EMAIL)).thenReturn(Optional.of(owner));
+        when(workspace.getOwner()).thenReturn(owner);
+        when(owner.getEmail()).thenReturn(OWNER_EMAIL);
+        when(workspace.getName()).thenReturn("취업 준비");
+        when(workspaceInviteRepository.findFirstByWorkspacesIdAndEmailIgnoreCaseAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(
+                org.mockito.ArgumentMatchers.eq(WORKSPACE_ID),
+                org.mockito.ArgumentMatchers.eq("member@test.com"),
+                org.mockito.ArgumentMatchers.eq(InviteStatus.PENDING),
+                any(LocalDateTime.class)
+        )).thenReturn(Optional.of(existing));
+
+        InviteCreateResponse response = inviteService.createInvitation(
+                WORKSPACE_ID, OWNER_EMAIL, new InviteCreateRequest("member@test.com"));
+
+        assertEquals("existing-token", response.token());
+        assertEquals(2, existing.getSendCount());
+        verify(workspaceInviteRepository, never()).save(any());
+        verify(gmailInviteMailService).sendInvitation(
+                "member@test.com", "취업 준비", response.inviteUrl(), "existing-token", existing.getExpiresAt());
+    }
+
+    @Test
+    @DisplayName("INV-01 메일 발송 실패 시 재전송 횟수를 늘리지 않는다")
+    void failedResendDoesNotIncrementCount() {
+        User owner = mock(User.class);
+        Workspaces workspace = mock(Workspaces.class);
+        WorkspaceInvite existing = new WorkspaceInvite(workspace, "member@test.com", "existing-token", owner, LocalDateTime.now().plusHours(1));
+        existing.markSent();
+
+        when(workspaceRepository.findById(WORKSPACE_ID)).thenReturn(Optional.of(workspace));
+        when(userRepository.findByEmail(OWNER_EMAIL)).thenReturn(Optional.of(owner));
+        when(workspace.getOwner()).thenReturn(owner);
+        when(owner.getEmail()).thenReturn(OWNER_EMAIL);
+        when(workspace.getName()).thenReturn("취업 준비");
+        when(workspaceInviteRepository.findFirstByWorkspacesIdAndEmailIgnoreCaseAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(
+                org.mockito.ArgumentMatchers.eq(WORKSPACE_ID),
+                org.mockito.ArgumentMatchers.eq("member@test.com"),
+                org.mockito.ArgumentMatchers.eq(InviteStatus.PENDING),
+                any(LocalDateTime.class)
+        )).thenReturn(Optional.of(existing));
+        org.mockito.Mockito.doThrow(new CustomException(HttpStatus.BAD_GATEWAY, "발송 실패"))
+                .when(gmailInviteMailService).sendInvitation(any(), any(), any(), any(), any());
+
+        assertThrows(CustomException.class, () -> inviteService.createInvitation(
+                WORKSPACE_ID, OWNER_EMAIL, new InviteCreateRequest("member@test.com")));
+
+        assertEquals(1, existing.getSendCount());
     }
 
     @Test
@@ -408,4 +473,5 @@ class InviteServiceTest {
         assertEquals(HttpStatus.CONFLICT, exception.getStatus());
         verify(workspaceMemberRepository, never()).save(any(WorkspaceMember.class));
     }
+
 }

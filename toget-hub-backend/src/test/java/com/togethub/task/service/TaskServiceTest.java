@@ -4,6 +4,9 @@ import com.togethub.auth.domain.User;
 import com.togethub.auth.repository.UserRepository;
 import com.togethub.comment.repository.CommentRepository;
 import com.togethub.common.exception.CustomException;
+import com.togethub.label.domain.Label;
+import com.togethub.label.domain.LabelColor;
+import com.togethub.label.repository.LabelRepository;
 import com.togethub.project.domain.Project;
 import com.togethub.project.repository.ProjectMemberRepository;
 import com.togethub.project.repository.ProjectRepository;
@@ -24,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -34,6 +38,8 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -62,6 +68,9 @@ class TaskServiceTest {
 
     @Mock
     private WorkspaceMemberRepository workspaceMemberRepository;
+
+    @Mock
+    private LabelRepository labelRepository;
 
     @InjectMocks
     private TaskService taskService;
@@ -151,6 +160,63 @@ class TaskServiceTest {
         verify(taskRepository, never()).save(any(Task.class));
     }
 
+    @Test
+    @DisplayName("태스크 생성 시 같은 프로젝트의 라벨 여러 개를 연결할 수 있다")
+    void createTaskWithLabels() {
+        Long projectId = 100L;
+        String email = "member@test.com";
+        Label firstLabel = mock(Label.class);
+        Label secondLabel = mock(Label.class);
+
+        stubUser(email, 7L);
+        when(projectRepository.existsById(projectId)).thenReturn(true);
+        when(projectMemberRepository.existsByProjectIdAndUserId(projectId, 7L)).thenReturn(true);
+        when(statusRepository.findFirstByProjectIdOrderByIdAsc(projectId)).thenReturn(Optional.of(mock(Status.class)));
+        when(firstLabel.getId()).thenReturn(10L);
+        when(secondLabel.getId()).thenReturn(11L);
+        when(firstLabel.getColor()).thenReturn(LabelColor.BLUE);
+        when(secondLabel.getColor()).thenReturn(LabelColor.GREEN);
+        when(labelRepository.findAllInProject(projectId, new java.util.LinkedHashSet<>(List.of(10L, 11L))))
+                .thenReturn(List.of(firstLabel, secondLabel));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        taskService.createTask(
+                projectId,
+                email,
+                new TaskCreateRequest(null, "제목", "설명", null, null, List.of(10L, 11L))
+        );
+
+        ArgumentCaptor<Task> captor = ArgumentCaptor.forClass(Task.class);
+        verify(taskRepository).save(captor.capture());
+        assertEquals(List.of(firstLabel, secondLabel), captor.getValue().getLabels().stream().toList());
+    }
+
+    @Test
+    @DisplayName("다른 프로젝트 라벨이 포함되면 태스크에 연결할 수 없다")
+    void rejectCreateWithLabelOutsideProject() {
+        Long projectId = 100L;
+        String email = "member@test.com";
+
+        stubUser(email, 7L);
+        when(projectRepository.existsById(projectId)).thenReturn(true);
+        when(projectMemberRepository.existsByProjectIdAndUserId(projectId, 7L)).thenReturn(true);
+        when(statusRepository.findFirstByProjectIdOrderByIdAsc(projectId)).thenReturn(Optional.of(mock(Status.class)));
+        when(labelRepository.findAllInProject(projectId, new java.util.LinkedHashSet<>(List.of(10L))))
+                .thenReturn(List.of());
+
+        CustomException exception = assertThrows(
+                CustomException.class,
+                () -> taskService.createTask(
+                        projectId,
+                        email,
+                        new TaskCreateRequest(null, "제목", "설명", null, null, List.of(10L))
+                )
+        );
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
+        verify(taskRepository, never()).save(any(Task.class));
+    }
+
     private void stubProjectReader(Long projectId, String email) {
         Project project = mock(Project.class);
         Workspaces workspace = mock(Workspaces.class);
@@ -230,6 +296,33 @@ class TaskServiceTest {
 
         assertEquals(1, responses.size());
         verify(taskRepository, never()).findByProjectIdAndStatusId(any(), any());
+    }
+
+    @Test
+    @DisplayName("TASKL-005 태스크 목록에 댓글과 답글 수를 포함한다")
+    void getTasksByProjectIncludesCommentAndReplyCount() {
+        Long projectId = 100L;
+        String memberEmail = "member@test.com";
+        stubProjectReader(projectId, memberEmail);
+
+        Task task = mock(Task.class);
+        when(task.getId()).thenReturn(42L);
+        when(taskRepository.findByProjectId(projectId)).thenReturn(List.of(task));
+        when(commentRepository.countByProjectId(projectId)).thenReturn(List.of(new CommentRepository.TaskCommentCount() {
+            @Override
+            public Long getTaskId() {
+                return 42L;
+            }
+
+            @Override
+            public Long getCommentCount() {
+                return 3L;
+            }
+        }));
+
+        List<TaskResponse> responses = taskService.getTasksByProject(projectId, null, memberEmail);
+
+        assertEquals(3L, responses.get(0).commentCount());
     }
 
     @Test
@@ -558,7 +651,9 @@ class TaskServiceTest {
 
         taskService.deleteTask(projectId, taskId, email);
 
-        verify(taskRepository).delete(task);
+        InOrder inOrder = inOrder(commentRepository, taskRepository);
+        inOrder.verify(commentRepository).deleteAllByTaskId(taskId);
+        inOrder.verify(taskRepository).delete(task);
     }
 
     @Test
@@ -582,7 +677,9 @@ class TaskServiceTest {
 
         taskService.deleteTask(projectId, taskId, ownerEmail);
 
-        verify(taskRepository).delete(task);
+        InOrder inOrder = inOrder(commentRepository, taskRepository);
+        inOrder.verify(commentRepository).deleteAllByTaskId(taskId);
+        inOrder.verify(taskRepository).delete(task);
     }
 
     @Test
@@ -613,6 +710,7 @@ class TaskServiceTest {
         );
 
         assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+        verify(commentRepository, never()).deleteAllByTaskId(anyLong());
         verify(taskRepository, never()).delete(any(Task.class));
     }
 
@@ -663,7 +761,9 @@ class TaskServiceTest {
                 new TaskBulkDeleteRequest(List.of(1L, 2L))
         );
 
-        verify(taskRepository).deleteAll(tasks);
+        InOrder inOrder = inOrder(commentRepository, taskRepository);
+        inOrder.verify(commentRepository).deleteAllByTaskIds(List.of(1L, 2L));
+        inOrder.verify(taskRepository).deleteAll(tasks);
     }
 
     @Test
@@ -691,7 +791,9 @@ class TaskServiceTest {
                 new TaskBulkDeleteRequest(List.of(1L, 2L))
         );
 
-        verify(taskRepository).deleteAll(tasks);
+        InOrder inOrder = inOrder(commentRepository, taskRepository);
+        inOrder.verify(commentRepository).deleteAllByTaskIds(List.of(1L, 2L));
+        inOrder.verify(taskRepository).deleteAll(tasks);
     }
 
     @Test
@@ -726,6 +828,7 @@ class TaskServiceTest {
         );
 
         assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+        verify(commentRepository, never()).deleteAllByTaskIds(any());
         verify(taskRepository, never()).deleteAll(any());
     }
 

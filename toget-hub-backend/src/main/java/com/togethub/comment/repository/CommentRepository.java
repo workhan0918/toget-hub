@@ -21,9 +21,30 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
             """)
     List<Comment> findAllWithAuthorAndParentByTaskId(@Param("taskId") Long taskId);
 
+    @Query("""
+            select c.task.id as taskId, count(c.id) as commentCount
+            from Comment c
+            where c.task.projectId = :projectId
+            group by c.task.id
+            """)
+    List<TaskCommentCount> countByProjectId(@Param("projectId") Long projectId);
+
     Optional<Comment> findByIdAndTaskId(Long commentId, Long taskId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from Comment c where c.task.projectId = :projectId")
     void deleteAllByProjectId(@Param("projectId") Long projectId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from Comment c where c.task.id = :taskId")
+    void deleteAllByTaskId(@Param("taskId") Long taskId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from Comment c where c.task.id in :taskIds")
+    void deleteAllByTaskIds(@Param("taskIds") List<Long> taskIds);
+
+    interface TaskCommentCount {
+        Long getTaskId();
+        Long getCommentCount();
+    }
 }

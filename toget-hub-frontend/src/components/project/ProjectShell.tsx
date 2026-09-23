@@ -1,0 +1,72 @@
+import type { ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAppDispatch } from '@/app/hooks';
+import { logout } from '@/features/auth/authSlice';
+import type { ProjectDetail } from '@/types/project';
+
+type ProjectSection = 'overview' | 'table' | 'board' | 'dashboard';
+
+interface ProjectShellProps {
+  project: ProjectDetail;
+  active: ProjectSection;
+  children: ReactNode;
+}
+
+const sectionItems: Array<{ id: ProjectSection; label: string; path: (id: number) => string }> = [
+  { id: 'overview', label: '프로젝트 정보', path: (id) => `/projects/${id}` },
+  { id: 'table', label: '테이블', path: (id) => `/projects/${id}/tableview` },
+  { id: 'board', label: '칸반', path: (id) => `/projects/${id}/board` },
+  { id: 'dashboard', label: '대시보드', path: (id) => `/projects/${id}/dashboard` },
+];
+
+export default function ProjectShell({ project, active, children }: ProjectShellProps) {
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await dispatch(logout());
+    navigate('/login');
+  };
+
+  return (
+    <div className="min-h-screen bg-[#181b34] text-white">
+      <header className="flex h-20 items-center justify-between border-b border-white/10 px-6 lg:px-8">
+        <Link to="/dashboard" aria-label="toget'hub 홈">
+          <img src="/brand/togethub-logo.svg" alt="toget'hub" className="h-auto w-44" />
+        </Link>
+        <div className="flex items-center gap-2">
+          <Link to={`/workspaces/${project.workspaceId}`} className="rounded-xl px-3 py-2 text-sm font-medium text-white/60 transition hover:bg-white/5 hover:text-white">워크스페이스</Link>
+          <Link to="/profile" className="rounded-xl px-3 py-2 text-sm font-medium text-white/60 transition hover:bg-white/5 hover:text-white">내 프로필</Link>
+          <button type="button" onClick={handleLogout} className="rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-sm font-medium text-white/80 transition hover:bg-pink-400/10 hover:text-white">로그아웃</button>
+        </div>
+      </header>
+
+      <div className="mx-auto flex max-w-[1540px] gap-8 px-6 py-8 lg:py-10">
+        <aside className="hidden h-fit w-64 shrink-0 rounded-2xl border border-white/10 bg-[#15172d]/70 p-3 shadow-xl shadow-black/10 lg:sticky lg:top-6 lg:block">
+          <p className="px-3 pb-2 pt-2 text-xs font-semibold tracking-wide text-sky-300">PROJECT</p>
+          <p className="truncate px-3 pb-5 text-sm font-semibold">{project.name}</p>
+          <nav className="space-y-1 text-sm">
+            {sectionItems.map((item) => (
+              <Link key={item.id} to={item.path(project.id)} aria-current={active === item.id ? 'page' : undefined} className={`block rounded-xl px-3 py-2.5 font-medium transition focus:outline-none focus:ring-2 focus:ring-sky-300/60 ${active === item.id ? 'bg-white/10 text-white' : 'text-white/60 hover:bg-white/5 hover:text-white'}`}>
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </aside>
+
+        <main className="min-w-0 flex-1 seed-page-enter">
+          <div className="mb-6 overflow-x-auto border-b border-white/10 lg:hidden">
+            <nav className="flex min-w-max gap-1">
+              {sectionItems.map((item) => (
+                <Link key={item.id} to={item.path(project.id)} className={`border-b-2 px-3 py-3 text-sm font-medium transition ${active === item.id ? 'border-sky-300 text-sky-300' : 'border-transparent text-white/50 hover:text-white'}`}>
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
