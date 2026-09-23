@@ -36,14 +36,14 @@ public class GmailInviteMailService {
 
     private final GmailConfig gmailConfig;
 
-    public void sendInvitation(String recipientEmail, String workspaceName, String inviteUrl, LocalDateTime expiresAt) {
+    public void sendInvitation(String recipientEmail, String workspaceName, String inviteUrl, String inviteCode, LocalDateTime expiresAt) {
         if (!gmailConfig.isConfigured()) {
             throw new CustomException(HttpStatus.SERVICE_UNAVAILABLE, "Gmail API 환경변수가 설정되지 않았습니다.");
         }
 
         try {
             Gmail gmail = createGmailClient();
-            MimeMessage email = createEmail(recipientEmail, workspaceName, inviteUrl, expiresAt);
+            MimeMessage email = createEmail(recipientEmail, workspaceName, inviteUrl, inviteCode, expiresAt);
 
             ByteArrayOutputStream buffer = new ByteArrayOutputStream();
             email.writeTo(buffer);
@@ -80,6 +80,7 @@ public class GmailInviteMailService {
             String recipientEmail,
             String workspaceName,
             String inviteUrl,
+            String inviteCode,
             LocalDateTime expiresAt
     ) throws MessagingException {
         Session session = Session.getInstance(new Properties());
@@ -94,10 +95,11 @@ public class GmailInviteMailService {
 
                 워크스페이스: %s
                 초대 링크: %s
+                초대 코드: %s
                 만료 일시: %s
 
                 본인이 요청한 초대가 아니라면 이 메일을 무시해 주세요.
-                """.formatted(workspaceName, inviteUrl, expiresAt.format(DATE_TIME_FORMATTER)),
+                """.formatted(workspaceName, inviteUrl, inviteCode, expiresAt.format(DATE_TIME_FORMATTER)),
                 StandardCharsets.UTF_8.name()
         );
 

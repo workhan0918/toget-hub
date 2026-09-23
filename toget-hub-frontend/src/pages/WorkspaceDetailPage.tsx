@@ -1,7 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
-import axiosInstance from '@/api/axiosInstance';
+import axiosInstance, { cachedGet } from '@/api/axiosInstance';
 import { useAppDispatch } from '@/app/hooks';
 import { logout } from '@/features/auth/authSlice';
 import type { User } from '@/types';
@@ -48,9 +48,9 @@ export default function WorkspaceDetailPage() {
     setError(null);
     try {
       const [detailResponse, projectResponse, userResponse] = await Promise.all([
-        axiosInstance.get<WorkspaceDetailResponse>(`/workspaces/${workspaceId}`),
-        axiosInstance.get<Project[]>(`/workspaces/${workspaceId}/projects`),
-        axiosInstance.get<User>('/users/me'),
+        cachedGet<WorkspaceDetailResponse>(`/workspaces/${workspaceId}`),
+        cachedGet<Project[]>(`/workspaces/${workspaceId}/projects`),
+        cachedGet<User>('/users/me'),
       ]);
       setWorkspace(detailResponse.data.workspace);
       setMembers(detailResponse.data.members);
@@ -110,7 +110,7 @@ export default function WorkspaceDetailPage() {
     <div className="min-h-screen bg-[#181b34] text-white">
       <header className="flex h-20 items-center justify-between border-b border-white/10 px-6 lg:px-8">
         <Link to="/dashboard"><img src="/brand/togethub-logo.svg" alt="toget'hub 홈" className="h-auto w-44" /></Link>
-        <div className="flex items-center gap-2"><Link to="/dashboard" className="rounded-xl px-3 py-2 text-sm font-medium text-white/65 transition hover:bg-white/5 hover:text-white">홈</Link><button type="button" onClick={handleLogout} className="rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-sm font-medium text-white/80 transition hover:bg-pink-400/10 hover:text-white">로그아웃</button></div>
+        <div className="flex items-center gap-2"><Link to="/dashboard" className="rounded-xl px-3 py-2 text-sm font-medium text-white/65 transition hover:bg-white/5 hover:text-white">홈</Link><Link to="/profile" className="rounded-xl px-3 py-2 text-sm font-medium text-white/65 transition hover:bg-white/5 hover:text-white">내 프로필</Link><button type="button" onClick={handleLogout} className="rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-sm font-medium text-white/80 transition hover:bg-pink-400/10 hover:text-white">로그아웃</button></div>
       </header>
 
       <div className="mx-auto flex max-w-[1440px] gap-8 px-6 py-8 lg:py-10">

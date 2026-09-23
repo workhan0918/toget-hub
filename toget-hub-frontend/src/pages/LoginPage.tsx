@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { login, clearSession } from '@/features/auth/authSlice';
 
@@ -11,6 +11,9 @@ export default function LoginPage() {
   const [localError, setLocalError] = useState<string | null>(null);
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedReturnTo = searchParams.get('returnTo');
+  const returnTo = requestedReturnTo?.startsWith('/invitations/') ? requestedReturnTo : null;
   const { status } = useAppSelector((state) => state.auth);
 
   const handleInputChange = (field: 'email' | 'password', value: string) => {
@@ -24,7 +27,7 @@ export default function LoginPage() {
     event.preventDefault();
     if (status === 'loading') return;
     const result = await dispatch(login({ email, password }));
-    if (login.fulfilled.match(result)) navigate('/dashboard');
+    if (login.fulfilled.match(result)) navigate(returnTo ?? '/dashboard', { replace: true });
     else if (login.rejected.match(result)) setLocalError((result.payload as string) || '로그인에 실패했습니다.');
   };
 
@@ -69,7 +72,7 @@ export default function LoginPage() {
 
           <div className="mt-8 border-t border-white/10 pt-6 text-center text-sm text-white/55">
             아직 계정이 없나요?{' '}
-            <Link to="/signup" className="font-semibold text-sky-300 underline-offset-4 transition hover:text-sky-200 hover:underline focus:outline-none focus:ring-2 focus:ring-sky-300/70">회원가입</Link>
+            <Link to={returnTo ? `/signup?returnTo=${encodeURIComponent(returnTo)}` : '/signup'} className="font-semibold text-sky-300 underline-offset-4 transition hover:text-sky-200 hover:underline focus:outline-none focus:ring-2 focus:ring-sky-300/70">회원가입</Link>
           </div>
         </div>
       </section>

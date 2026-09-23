@@ -5,6 +5,8 @@ import com.togethub.auth.repository.UserRepository;
 import com.togethub.comment.repository.CommentRepository;
 import com.togethub.common.domain.MemberRole;
 import com.togethub.common.exception.CustomException;
+import com.togethub.label.domain.Label;
+import com.togethub.label.repository.LabelRepository;
 import com.togethub.project.domain.Project;
 import com.togethub.project.domain.ProjectMember;
 import com.togethub.project.dto.request.ProjectCreateRequest;
@@ -63,6 +65,9 @@ class ProjectControllerTest {
 
     @Mock
     private CommentRepository commentRepository;
+
+    @Mock
+    private LabelRepository labelRepository;
 
     @InjectMocks
     private ProjectService projectService;
@@ -238,10 +243,12 @@ class ProjectControllerTest {
                 new Project(workspace, "삭제할 프로젝트", "설명", owner);
 
         Task task = mock(Task.class);
+        Label label = mock(Label.class);
         Status status = mock(Status.class);
         ProjectMember member = mock(ProjectMember.class);
 
         List<Task> tasks = List.of(task);
+        List<Label> labels = List.of(label);
         List<Status> statuses = List.of(status);
         List<ProjectMember> members = List.of(member);
 
@@ -253,6 +260,8 @@ class ProjectControllerTest {
 
         when(taskRepository.findByProjectId(projectId))
                 .thenReturn(tasks);
+        when(labelRepository.findByProjectIdOrderByIdAsc(projectId))
+                .thenReturn(labels);
         when(statusRepository.findByProjectIdOrderByPosition(projectId))
                 .thenReturn(statuses);
         when(projectMemberRepository.findByProjectId(projectId))
@@ -265,6 +274,7 @@ class ProjectControllerTest {
         InOrder inOrder = inOrder(
                 commentRepository,
                 taskRepository,
+                labelRepository,
                 statusRepository,
                 projectMemberRepository,
                 projectRepository
@@ -277,6 +287,13 @@ class ProjectControllerTest {
                 .findByProjectId(projectId);
         inOrder.verify(taskRepository)
                 .deleteAll(tasks);
+        inOrder.verify(taskRepository).flush();
+
+        inOrder.verify(labelRepository)
+                .findByProjectIdOrderByIdAsc(projectId);
+        inOrder.verify(labelRepository)
+                .deleteAll(labels);
+        inOrder.verify(labelRepository).flush();
 
         inOrder.verify(statusRepository)
                 .findByProjectIdOrderByPosition(projectId);
@@ -508,7 +525,7 @@ class ProjectControllerTest {
         );
 
         assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
-        verifyNoInteractions(commentRepository, taskRepository, statusRepository,
+        verifyNoInteractions(commentRepository, taskRepository, labelRepository, statusRepository,
                 projectMemberRepository);
         verify(projectRepository, never()).delete(any(Project.class));
     }
@@ -524,7 +541,7 @@ class ProjectControllerTest {
         );
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
-        verifyNoInteractions(userRepository, commentRepository, taskRepository,
+        verifyNoInteractions(userRepository, commentRepository, taskRepository, labelRepository,
                 statusRepository, projectMemberRepository);
     }
 

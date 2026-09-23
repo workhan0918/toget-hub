@@ -44,6 +44,10 @@ public class WorkspaceInvite {
     @Column(nullable = false)
     private LocalDateTime expiresAt;
 
+    // 기존 초대 행은 이미 한 번 발송된 것으로 취급한다.
+    @Column(name = "send_count", nullable = false, columnDefinition = "integer default 1")
+    private int sendCount;
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
@@ -56,6 +60,11 @@ public class WorkspaceInvite {
         this.invitedBy = invitedBy;
         this.status = InviteStatus.PENDING;
         this.expiresAt = expiresAt;
+        this.sendCount = 0;
+    }
+
+    public void markSent() {
+        this.sendCount++;
     }
 
     public void accept() {

@@ -23,6 +23,8 @@ public record TaskDetailResponse(
 
         Integer position, // 칸반 보드 카드 순서
 
+        List<TaskLabelResponse> labels,
+
         List<CommentResponse> comments
 ) {
     public static TaskDetailResponse of(Task task, List<CommentResponse> comments) {
@@ -36,6 +38,10 @@ public record TaskDetailResponse(
                 .statusId(task.getStatusId())
                 .dueDate(task.getDueDate())
                 .position(task.getPosition())
+                .labels(task.getLabels() == null ? List.of() : task.getLabels().stream()
+                        .map(TaskLabelResponse::from)
+                        .sorted(java.util.Comparator.comparing(TaskLabelResponse::id))
+                        .toList())
                 .comments(comments)
                 .build();
     }

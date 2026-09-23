@@ -2,7 +2,7 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAppDispatch } from '@/app/hooks';
-import axiosInstance from '@/api/axiosInstance';
+import axiosInstance, { cachedGet } from '@/api/axiosInstance';
 import { logout } from '@/features/auth/authSlice';
 import type { User } from '@/types';
 
@@ -18,6 +18,17 @@ interface Workspace {
 
 const workspaceColors = ['bg-sky-400', 'bg-pink-400', 'bg-violet-400', 'bg-amber-400'];
 
+function extractInviteToken(value: string): string | null {
+  const input = value.trim();
+  try {
+    const path = input.includes('/') ? new URL(input, window.location.origin).pathname : input;
+    const token = path.match(/^\/(?:invitations|invite)\/([^/]+)\/?$/)?.[1] ?? path;
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token) ? token : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function DashboardPage() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
@@ -29,14 +40,18 @@ export default function DashboardPage() {
   const [workspaceName, setWorkspaceName] = useState('');
   const [description, setDescription] = useState('');
   const [isCreating, setIsCreating] = useState(false);
+  const [isJoinOpen, setIsJoinOpen] = useState(false);
+  const [inviteInput, setInviteInput] = useState('');
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [isJoining, setIsJoining] = useState(false);
 
   const loadHome = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
       const [userResponse, workspaceResponse] = await Promise.all([
-        axiosInstance.get<User>('/users/me'),
-        axiosInstance.get<Workspace[]>('/workspaces'),
+        cachedGet<User>('/users/me'),
+        cachedGet<Workspace[]>('/workspaces'),
       ]);
       setUser(userResponse.data);
       setWorkspaces(workspaceResponse.data);
@@ -86,6 +101,29 @@ export default function DashboardPage() {
     }
   };
 
+  const handleJoinWorkspace = async (event: FormEvent) => {
+    event.preventDefault();
+    if (isJoining) return;
+    const token = extractInviteToken(inviteInput);
+    if (!token) {
+      setJoinError('메일에 적힌 초대 코드 또는 링크를 확인해 주세요.');
+      return;
+    }
+
+    setIsJoining(true);
+    setJoinError(null);
+    try {
+      const { data } = await axiosInstance.post<{ workspaceId: number }>(`/invitations/${token}/accept`);
+      navigate(`/workspaces/${data.workspaceId}`);
+    } catch (requestError) {
+      setJoinError(axios.isAxiosError<{ message?: string }>(requestError)
+        ? requestError.response?.data?.message ?? '워크스페이스에 참여하지 못했습니다.'
+        : '워크스페이스에 참여하지 못했습니다.');
+    } finally {
+      setIsJoining(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#181b34] text-white">
       <header className="flex h-20 items-center justify-between border-b border-white/10 px-8">
@@ -95,13 +133,16 @@ export default function DashboardPage() {
           className="block"
           style={{ width: '240px', maxWidth: '240px', height: 'auto' }}
         />
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-white/80 transition hover:border-pink-400/50 hover:bg-pink-400/10 hover:text-white"
-        >
-          로그아웃 <span aria-hidden="true">→</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <Link to="/profile" className="rounded-lg px-4 py-2 text-sm font-medium text-white/60 transition hover:bg-white/5 hover:text-white">내 프로필</Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-white/80 transition hover:border-pink-400/50 hover:bg-pink-400/10 hover:text-white"
+          >
+            로그아웃 <span aria-hidden="true">→</span>
+          </button>
+        </div>
       </header>
 
       <div className="mx-auto flex max-w-[1440px] gap-8 px-6 py-8 lg:py-10">
@@ -131,15 +172,31 @@ export default function DashboardPage() {
                 <h2 id="workspace-heading" className="text-lg font-semibold">나의 워크스페이스</h2>
                 <p className="mt-1 text-sm text-white/45">참여 중인 워크스페이스를 선택해 작업을 이어가세요.</p>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsCreateOpen((open) => !open)}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#38bdf8] px-4 py-2.5 text-sm font-semibold text-[#10132b] shadow-lg shadow-sky-950/30 transition duration-200 hover:-translate-y-0.5 hover:bg-[#5ac8fa] focus:outline-none focus:ring-2 focus:ring-sky-300 focus:ring-offset-2 focus:ring-offset-[#181b34]"
-              >
-                <span className="text-lg leading-none" aria-hidden="true">+</span>
-                워크스페이스 생성
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => { setIsJoinOpen((open) => !open); setJoinError(null); }} className="inline-flex items-center rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white/80 transition hover:border-sky-300/40 hover:bg-white/10">
+                  초대 코드로 참여
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsCreateOpen((open) => !open)}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#38bdf8] px-4 py-2.5 text-sm font-semibold text-[#10132b] shadow-lg shadow-sky-950/30 transition duration-200 hover:-translate-y-0.5 hover:bg-[#5ac8fa] focus:outline-none focus:ring-2 focus:ring-sky-300 focus:ring-offset-2 focus:ring-offset-[#181b34]"
+                >
+                  <span className="text-lg leading-none" aria-hidden="true">+</span>
+                  워크스페이스 생성
+                </button>
+              </div>
             </div>
+
+            {isJoinOpen && (
+              <form onSubmit={handleJoinWorkspace} className="seed-page-enter mb-5 rounded-2xl border border-sky-300/25 bg-[#1b1e3a] p-5">
+                <label htmlFor="invite-code" className="mb-2 block text-sm font-medium text-white/85">메일의 초대 코드 또는 링크</label>
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <input id="invite-code" value={inviteInput} onChange={(event) => { setInviteInput(event.target.value); setJoinError(null); }} placeholder="초대 코드 또는 링크 붙여넣기" className="h-10 min-w-0 flex-1 rounded-xl border border-white/10 bg-[#15172d] px-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-sky-300/60" required />
+                  <button type="submit" disabled={isJoining} className="h-10 rounded-xl bg-sky-400 px-5 text-sm font-semibold text-[#10132b] transition hover:bg-sky-300 disabled:opacity-50">{isJoining ? '참여 중...' : '참여하기'}</button>
+                </div>
+                {joinError && <p role="alert" className="mt-3 text-sm text-red-300">{joinError}</p>}
+              </form>
+            )}
 
             {isCreateOpen && (
               <form onSubmit={handleCreateWorkspace} className="seed-page-enter mb-5 grid gap-3 rounded-2xl border border-sky-300/25 bg-[#1b1e3a] p-5 md:grid-cols-[1fr_1fr_auto]">

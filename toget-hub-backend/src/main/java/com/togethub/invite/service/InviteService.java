@@ -72,36 +72,40 @@ public class InviteService {
             throw new CustomException(HttpStatus.CONFLICT, "이미 워크스페이스에 참여 중인 사용자입니다.");
         }
 
-        if (workspaceInviteRepository.existsByWorkspacesIdAndEmailIgnoreCaseAndStatusAndExpiresAtAfter(
+        WorkspaceInvite existing = workspaceInviteRepository.findFirstByWorkspacesIdAndEmailIgnoreCaseAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(
                 workspaceId,
                 recipientEmail,
                 InviteStatus.PENDING,
                 now
-        )) {
-            throw new CustomException(HttpStatus.CONFLICT, "이미 유효한 초대가 존재합니다.");
+        ).orElse(null);
+
+        if (existing != null && existing.getSendCount() >= 3) {
+            throw new CustomException(HttpStatus.TOO_MANY_REQUESTS, "이 초대는 최대 3회까지 발송할 수 있습니다. 만료 후 다시 초대해 주세요.");
         }
 
-        String token = UUID.randomUUID().toString();
-        LocalDateTime expiresAt = now.plusHours(INVITE_VALIDITY_HOURS);
-        String inviteUrl = frontendUrl + "/invitations/" + token;
-
-        WorkspaceInvite invitation = new WorkspaceInvite(
-                workspace,
-                recipientEmail,
-                token,
-                inviter,
-                expiresAt
-        );
-        workspaceInviteRepository.save(invitation);
+        WorkspaceInvite invitation = existing;
+        if (invitation == null) {
+            invitation = new WorkspaceInvite(
+                    workspace,
+                    recipientEmail,
+                    UUID.randomUUID().toString(),
+                    inviter,
+                    now.plusHours(INVITE_VALIDITY_HOURS)
+            );
+            workspaceInviteRepository.save(invitation);
+        }
+        String inviteUrl = frontendUrl + "/invitations/" + invitation.getToken();
 
         gmailInviteMailService.sendInvitation(
                 recipientEmail,
                 workspace.getName(),
                 inviteUrl,
-                expiresAt
+                invitation.getToken(),
+                invitation.getExpiresAt()
         );
+        invitation.markSent();
 
-        return new InviteCreateResponse(inviteUrl, token, expiresAt);
+        return new InviteCreateResponse(inviteUrl, invitation.getToken(), invitation.getExpiresAt());
     }
 
     // accept

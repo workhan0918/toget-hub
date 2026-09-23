@@ -5,6 +5,8 @@ import com.togethub.auth.repository.UserRepository;
 import com.togethub.comment.repository.CommentRepository;
 import com.togethub.common.domain.MemberRole;
 import com.togethub.common.exception.CustomException;
+import com.togethub.label.domain.Label;
+import com.togethub.label.repository.LabelRepository;
 import com.togethub.project.domain.Project;
 import com.togethub.project.domain.ProjectMember;
 import com.togethub.project.dto.request.ProjectCreateRequest;
@@ -38,6 +40,7 @@ public class ProjectService {
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;
     private final CommentRepository commentRepository;
+    private final LabelRepository labelRepository;
 
     // 프로젝트 생성시 자동으로 만들어지는 기본 상태 3종
     private static final String[][] DEFAULT_STATUSES = {
@@ -145,10 +148,15 @@ public class ProjectService {
         Project project = getProject(projectId);
         requireOwner(project, requesterEmail);
         // 태스크는 프로젝트와 함께 연쇄 삭제.
-        // FK제약 때문에 순서 중요 : 댓글 -> 태스크 -> 상태 -> 프로젝트 멤버 -> 프로젝트 순으로 삭제
+        // FK 제약 때문에 댓글 -> 태스크(연결된 task_labels 포함) -> 라벨 -> 상태 -> 멤버 -> 프로젝트 순으로 삭제
         commentRepository.deleteAllByProjectId(projectId);
         List<Task> tasks = taskRepository.findByProjectId(projectId);
         taskRepository.deleteAll(tasks);
+        taskRepository.flush();
+
+        List<Label> labels = labelRepository.findByProjectIdOrderByIdAsc(projectId);
+        labelRepository.deleteAll(labels);
+        labelRepository.flush();
 
         statusRepository.deleteAll(
                 statusRepository.findByProjectIdOrderByPosition(projectId)

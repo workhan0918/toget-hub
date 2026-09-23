@@ -4,6 +4,7 @@ import com.togethub.auth.domain.User;
 import com.togethub.auth.repository.UserRepository;
 import com.togethub.common.domain.MemberRole;
 import com.togethub.common.exception.CustomException;
+import com.togethub.invite.repository.WorkspaceInviteRepository;
 import com.togethub.project.domain.ProjectMember;
 import com.togethub.project.repository.ProjectMemberRepository;
 import com.togethub.project.repository.ProjectRepository;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -50,6 +52,9 @@ class WorkspaceServiceTest {
 
     @Mock
     private ProjectMemberRepository projectMemberRepository;
+
+    @Mock
+    private WorkspaceInviteRepository workspaceInviteRepository;
 
     @InjectMocks
     private WorkspaceService workspaceService;
@@ -393,9 +398,11 @@ class WorkspaceServiceTest {
         // then
         verify(workspaceRepository).findById(workspaceId);
         verify(projectRepository).countByWorkspaceId(workspaceId);
-        verify(workspaceMemberRepository).findByWorkspacesId(workspaceId);
-        verify(workspaceMemberRepository).deleteAll(members);
-        verify(workspaceRepository).delete(workspace);
+        InOrder deletionOrder = inOrder(workspaceInviteRepository, workspaceMemberRepository, workspaceRepository);
+        deletionOrder.verify(workspaceInviteRepository).deleteByWorkspaceId(workspaceId);
+        deletionOrder.verify(workspaceMemberRepository).findByWorkspacesId(workspaceId);
+        deletionOrder.verify(workspaceMemberRepository).deleteAll(members);
+        deletionOrder.verify(workspaceRepository).delete(workspace);
     }
 
     @Test
@@ -418,6 +425,7 @@ class WorkspaceServiceTest {
         );
 
         assertEquals(HttpStatus.CONFLICT, exception.getStatus());
+        verify(workspaceInviteRepository, never()).deleteByWorkspaceId(workspaceId);
         verify(workspaceMemberRepository, never()).deleteAll(anyList());
         verify(workspaceRepository, never()).delete(any(Workspaces.class));
     }

@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { signup, clearSession } from '@/features/auth/authSlice';
 
@@ -15,6 +15,9 @@ export default function SignupPage() {
   const [localError, setLocalError] = useState<string | null>(null);
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedReturnTo = searchParams.get('returnTo');
+  const returnTo = requestedReturnTo?.startsWith('/invitations/') ? requestedReturnTo : null;
   const { status } = useAppSelector((state) => state.auth);
 
   const handleInputChange = (setter: (value: string) => void, value: string) => {
@@ -31,7 +34,7 @@ export default function SignupPage() {
       return;
     }
     const result = await dispatch(signup({ email, password, name, nickname, phone }));
-    if (signup.fulfilled.match(result)) navigate('/login');
+    if (signup.fulfilled.match(result)) navigate(returnTo ? `/login?returnTo=${encodeURIComponent(returnTo)}` : '/login', { replace: true });
     else if (signup.rejected.match(result)) setLocalError((result.payload as string) || '회원가입에 실패했습니다.');
   };
 
@@ -94,7 +97,7 @@ export default function SignupPage() {
 
           <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-white/5 px-3 py-3 text-sm text-white/55">
             <span>이미 계정이 있나요?</span>
-            <Link to="/login" className="rounded-lg py-1 font-semibold text-sky-300 transition hover:bg-sky-300/10 hover:text-sky-200 focus:outline-none">로그인</Link>
+            <Link to={returnTo ? `/login?returnTo=${encodeURIComponent(returnTo)}` : '/login'} className="rounded-lg py-1 font-semibold text-sky-300 transition hover:bg-sky-300/10 hover:text-sky-200 focus:outline-none">로그인</Link>
           </div>
         </div>
       </section>
