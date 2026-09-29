@@ -6,6 +6,8 @@ import com.togethub.user.dto.request.UserUpdateRequest;
 import com.togethub.user.service.UserService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -105,11 +107,12 @@ class UserControllerValidationTest {
         verifyNoInteractions(userService);
     }
 
-    @Test
+    @ParameterizedTest
     @WithMockUser(username = "test@email.com")
-    @DisplayName("내 정보 수정 실패 - 연락처가 20자를 초과한다")
-    void update_phoneTooLong() throws Exception {
-        UserUpdateRequest request = new UserUpdateRequest("이름", "별명", "0".repeat(21));
+    @ValueSource(strings = {"010-1234-567899!!!", "01012345678", "010-12-5678", "010-1234-567", "abc-defg-hijk", "000000000000000000000"})
+    @DisplayName("내 정보 수정 실패 - 연락처 형식이 올바르지 않다")
+    void update_invalidPhoneFormat(String phone) throws Exception {
+        UserUpdateRequest request = new UserUpdateRequest("이름", "별명", phone);
 
         mockMvc.perform(put("/api/v1/users/me")
                         .with(csrf())
@@ -117,7 +120,7 @@ class UserControllerValidationTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.errors.phone").value("연락처는 최대 20자까지만 입력 가능합니다."));
+                .andExpect(jsonPath("$.errors.phone").value("연락처 형식이 올바르지 않습니다. (예: 010-1234-5678)"));
 
         verifyNoInteractions(userService);
     }

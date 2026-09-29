@@ -1,6 +1,7 @@
 package com.togethub.user.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record UserUpdateRequest(
@@ -12,7 +13,10 @@ public record UserUpdateRequest(
         String nickname,
 
         @NotBlank(message = "연락처는 필수 입력값입니다.")
-        @Size(max = 20, message = "연락처는 최대 20자까지만 입력 가능합니다.")
+        @Pattern(
+                regexp = "^\\s*$|^\\d{2,3}-\\d{3,4}-\\d{4}$",
+                message = "연락처 형식이 올바르지 않습니다. (예: 010-1234-5678)"
+        )
         String phone
 ) {
 }
