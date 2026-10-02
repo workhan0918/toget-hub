@@ -1,5 +1,0 @@
-{
-  "rewrites": [
-    { "source": "/invitations/:token", "destination": "/index.html" }
-  ]
-}

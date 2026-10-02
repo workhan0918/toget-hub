@@ -61,23 +61,6 @@ public class JwtTokenProvider {
         }
     }
 
-    public boolean validateAccessToken(String token) {
-        return validateTokenType(token, "access");
-    }
-
-    public boolean validateRefreshToken(String token) {
-        return validateTokenType(token, "refresh");
-    }
-
-    private boolean validateTokenType(String token, String expectedType) {
-        try {
-            String tokenType = parseClaims(token).get("type", String.class);
-            return expectedType.equals(tokenType);
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
     // 토큰 검증
     private Claims parseClaims(String token) {
         return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
