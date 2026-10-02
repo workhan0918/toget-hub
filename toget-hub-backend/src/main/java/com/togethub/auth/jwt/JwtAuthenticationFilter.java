@@ -33,7 +33,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter { // 스프링
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
             // 토큰 유효성 검사 후 로그인 상태 Spring Security에 등록
-            if (jwtTokenProvider.validateAccessToken(token)) {
+            if (jwtTokenProvider.validateToken(token)) {
                 String email = jwtTokenProvider.getEmail(token);
                 var authentication = new UsernamePasswordAuthenticationToken(email, null, List.of()); // email, 비밀번호, 권한목록
                 SecurityContextHolder.getContext().setAuthentication(authentication); // SecurityContextHolder는 SpringSecurity가 지금 이 요청을 누가 보냈는지 저장해두는 곳
