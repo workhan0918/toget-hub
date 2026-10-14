@@ -4,8 +4,8 @@ export interface User {
   id: number;
   email: string;
   name: string;
-  nickname : String;
-  phone : String;
+  nickname: string;
+  phone: string;
 }
 
 // A-02 POST /api/v1/auth/login
@@ -28,8 +28,8 @@ export interface SignupRequest {
   email: string;
   password: string;
   name: string;
-  nickname: String;
-  phone: String;
+  nickname: string;
+  phone: string;
 }
 
 // A-01 응답: 토큰이 포함되지 않으므로 가입 직후 자동 로그인은 되지 않음
@@ -37,8 +37,8 @@ export interface SignupResponse {
   userId: number;
   email: string;
   name: string;
-  nickname: String;
-  phone: String;
+  nickname: string;
+  phone: string;
 }
 
 // A-04 POST /api/v1/auth/refresh
