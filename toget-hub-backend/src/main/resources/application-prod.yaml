@@ -1,0 +1,19 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+jwt:
+  secret: ${JWT_SECRET}
+  access-token-validity-ms: ${JWT_ACCESS_VALIDITY:1800000}
+  refresh-token-validity-ms: ${JWT_REFRESH_VALIDITY:604800000}
+
+app:
+  frontend-url: ${FRONTEND_URL}

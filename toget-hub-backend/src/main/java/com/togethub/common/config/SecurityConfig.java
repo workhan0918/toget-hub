@@ -3,12 +3,11 @@ package com.togethub.common.config;
 import com.togethub.auth.jwt.JwtAuthenticationFilter;
 import com.togethub.auth.jwt.JwtTokenProvider;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,13 +24,16 @@ public class SecurityConfig {
 
     private final JwtTokenProvider jwtTokenProvider;
     private final ObjectMapper objectMapper;
+    private final String frontendUrl;
 
     public SecurityConfig(
             JwtTokenProvider jwtTokenProvider,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            @Value("${app.frontend-url}") String frontendUrl
     ) {
         this.jwtTokenProvider = jwtTokenProvider;
         this.objectMapper = objectMapper;
+        this.frontendUrl = frontendUrl;
     }
 
     @Bean
@@ -44,8 +46,8 @@ public class SecurityConfig {
         http
                 .cors(cors -> cors.configurationSource(request -> {
                     var config = new CorsConfiguration();
-                    // 프론트 구동 포트(5173) 접근 명시적 허용
-                    config.setAllowedOrigins(List.of("http://localhost:5173"));
+                    // 환경별 프론트 주소의 브라우저 요청 허용
+                    config.setAllowedOrigins(List.of(frontendUrl));
                     config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
                     config.setAllowedHeaders(java.util.List.of("*"));
                     config.setAllowCredentials(true);
