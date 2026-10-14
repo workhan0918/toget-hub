@@ -1,0 +1,52 @@
+{
+  "common": {
+    "languageToggle": "한국어",
+    "languageToggleLabel": "韓国語で表示",
+    "home": "ホームへ",
+    "homeAlt": "toget'hub ホーム",
+    "email": "メールアドレス",
+    "password": "パスワード",
+    "name": "名前",
+    "nickname": "ニックネーム",
+    "login": "ログイン",
+    "signup": "新規登録"
+  },
+  "login": {
+    "heroTitle": "チームの仕事を、もっと鮮明に、一緒に。",
+    "heroDescription": "プロジェクトとタスクを一か所で整理して、チームの次の作業をスムーズにつなげましょう。",
+    "subtitle": "toget'hubでチームの作業を続けましょう。",
+    "passwordPlaceholder": "パスワードを入力してください",
+    "submitting": "ログイン中...",
+    "failed": "ログインに失敗しました。",
+    "noAccount": "アカウントをお持ちでないですか？"
+  },
+  "signup": {
+    "heroTitle": "小さなチームのコラボを、一か所で。",
+    "heroDescription": "ワークスペースを作成し、プロジェクト・タスク・コメントをつなげてチームの流れを整理しましょう。",
+    "heroFooter": "アカウント作成は1分で完了します。",
+    "title": "アカウントを作成",
+    "subtitle": "必須項目を入力すると、すぐにtoget'hubを始められます。",
+    "namePlaceholder": "名前を入力",
+    "nicknamePlaceholder": "ニックネームを入力",
+    "phone": "電話番号",
+    "passwordPlaceholder": "8文字以上で入力",
+    "passwordConfirm": "パスワード（確認）",
+    "passwordConfirmPlaceholder": "もう一度入力",
+    "passwordMismatch": "パスワードが一致しません。もう一度ご確認ください。",
+    "submitting": "アカウントを作成中...",
+    "submit": "アカウントを作成する",
+    "failed": "新規登録に失敗しました。",
+    "hasAccount": "すでにアカウントをお持ちですか？"
+  },
+  "profile": {
+    "title": "プロフィール編集",
+    "phone": "連絡先",
+    "phoneTitle": "010-1234-5678 の形式で入力してください。",
+    "loading": "プロフィールを読み込み中...",
+    "loadFailed": "プロフィールを読み込めませんでした。",
+    "updated": "プロフィールを更新しました。",
+    "updateFailed": "プロフィールを更新できませんでした。",
+    "saving": "保存中...",
+    "save": "変更を保存"
+  }
+}
