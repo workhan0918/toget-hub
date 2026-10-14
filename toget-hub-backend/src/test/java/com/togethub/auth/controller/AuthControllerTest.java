@@ -10,10 +10,8 @@ import com.togethub.auth.jwt.JwtTokenProvider;
 import com.togethub.auth.service.AuthService;
 import com.togethub.common.config.SecurityConfig;
 import com.togethub.common.exception.CustomException;
-import com.togethub.common.exception.GlobalExceptionHandler;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -24,20 +22,20 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
+import org.springframework.test.context.TestPropertySource;
 
-import java.util.Optional;
-
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AuthController.class)
 @Import(SecurityConfig.class)
+@TestPropertySource(properties = "app.frontend-url=https://frontend.example.com")
 class AuthControllerTest {
 
     @Autowired
@@ -76,13 +74,13 @@ class AuthControllerTest {
     @DisplayName("회원가입 실패 테스트 - 이메일 중복")
     void signupTest_duplicateEmail() throws Exception {
         //given
-        SignupRequest request = new SignupRequest("duplicate@email.com", "password123","한태우", "hanhan", "010-1234-5678");
+        SignupRequest request = new SignupRequest("duplicate@email.com", "password123", "한태우", "hanhan", "010-1234-5678");
         Mockito.when(authService.signup(any(SignupRequest.class)))
                 .thenThrow(new CustomException(HttpStatus.CONFLICT, "이미 가입된 이메일 입니다."));
         // when & then
         mockMvc.perform(post("/api/v1/auth/signup")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(jsonPath("$.status").exists())
                 .andExpect(jsonPath("$.message").value("이미 가입된 이메일 입니다."));
     }
@@ -434,5 +432,36 @@ class AuthControllerTest {
                         .value("리프레시 토큰이 유효하지 않습니다."));
 
         verify(authService).refresh(any(RefreshRequest.class));
+    }
+
+    @Test
+    @DisplayName("설정된 프론트 주소의 CORS 사전 요청을 허용한다")
+    void cors_allowsConfiguredOrigin() throws Exception {
+        mockMvc.perform(options("/api/v1/auth/login")
+                        .header("Origin", "https://frontend.example.com")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers",
+                                "content-type, authorization"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(
+                        "Access-Control-Allow-Origin",
+                        "https://frontend.example.com"))
+                .andExpect(header().string(
+                        "Access-Control-Allow-Credentials", "true"));
+
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    @DisplayName("허용되지 않은 주소의 CORS 사전 요청을 차단한다.")
+    void cors_rejectsUnconfiguredOrigin() throws Exception {
+        mockMvc.perform(options("/api/v1/auth/login")
+                        .header("Origin", "https://untrusted.example.com")
+                        .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist(
+                        "Access-Control-Allow-Origin"));
+
+        verifyNoInteractions(authService);
     }
 }
