@@ -1,4 +1,4 @@
-name: Backend CI
+name: Backend CI/CD
 
 on:
   pull_request:
@@ -9,6 +9,11 @@ on:
 
 permissions:
   contents: read
+  id-token: write
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   test-and-build:
@@ -56,3 +61,26 @@ jobs:
 
       - name: Run tests and build JAR
         run: bash ./gradlew clean test bootJar --no-daemon
+        
+      - name: Check deployment scripts
+        run: |
+          bash -n deploy/deploy.sh
+          bash -n deploy/request-deployment.sh
+          if grep -n $'\r' deploy/*.sh; then
+            echo "Deployment scripts must use LF line endings."
+            exit 1
+          fi
+
+      - name: Configure AWS credentials
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Deploy to EC2
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          DEPLOY_BUCKET: ${{ vars.DEPLOY_BUCKET }}
+          EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+        run: bash deploy/request-deployment.sh
