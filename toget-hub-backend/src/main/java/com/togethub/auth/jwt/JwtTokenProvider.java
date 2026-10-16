@@ -10,6 +10,10 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.util.Date;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+
 @Component
 public class JwtTokenProvider {
 
@@ -40,7 +44,9 @@ public class JwtTokenProvider {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + validityMs);
 
-        return Jwts.builder().subject(email) // 토큰 주체 설정
+        return Jwts.builder()
+                .subject(email) // 토큰 주체 설정 사용자 이메일
+                .id(UUID.randomUUID().toString()) // 토큰마다 새로 생성한 UUD
                 .claim("type", tokenType) // 타입 구분
                 .issuedAt(now) // 발급 시각
                 .expiration(expiry) // 만료 시각
@@ -81,5 +87,13 @@ public class JwtTokenProvider {
     // 토큰 검증
     private Claims parseClaims(String token) {
         return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+    }
+
+    public Duration getRemainingValidity(String token) {
+        Instant expiresAt = parseClaims(token)
+                .getExpiration()
+                .toInstant();
+
+        return Duration.between(Instant.now(), expiresAt);
     }
 }

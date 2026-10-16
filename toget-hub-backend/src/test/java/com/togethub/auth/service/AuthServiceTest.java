@@ -2,7 +2,7 @@ package com.togethub.auth.service;
 
 import com.togethub.auth.dto.request.RefreshRequest;
 import com.togethub.auth.jwt.JwtTokenProvider;
-import com.togethub.auth.repository.RefreshTokenRepository;
+import com.togethub.auth.repository.RedisTokenStore;
 import com.togethub.auth.repository.UserRepository;
 import com.togethub.common.exception.CustomException;
 import org.junit.jupiter.api.DisplayName;
@@ -18,9 +18,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -29,7 +27,7 @@ class AuthServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private RefreshTokenRepository refreshTokenRepository;
+    private RedisTokenStore redisTokenStore;
 
     @Mock
     private PasswordEncoder passwordEncoder;
@@ -50,7 +48,7 @@ class AuthServiceTest {
         authService.logout(requesterEmail);
 
         // then
-        verify(refreshTokenRepository).deleteByUserEmail(requesterEmail);
+        verify(redisTokenStore).delete(requesterEmail);
     }
 
     @Test
@@ -63,7 +61,8 @@ class AuthServiceTest {
 
         when(jwtTokenProvider.validateRefreshToken(token)).thenReturn(true);
         when(jwtTokenProvider.getEmail(token)).thenReturn(email);
-        when(refreshTokenRepository.findByUserEmail(email)).thenReturn(Optional.empty());
+        when(redisTokenStore.findHash(email))
+                .thenReturn(Optional.empty());
 
         // when
         CustomException exception = assertThrows(
@@ -94,7 +93,7 @@ class AuthServiceTest {
         assertEquals(HttpStatus.UNAUTHORIZED, exception.getStatus());
         verify(jwtTokenProvider).validateRefreshToken(token);
         verify(jwtTokenProvider, never()).getEmail(token);
-        verify(refreshTokenRepository, never()).findByUserEmail(token);
+        verifyNoInteractions(redisTokenStore);
         verify(jwtTokenProvider, never()).createAccessToken(token);
     }
 }

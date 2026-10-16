@@ -3,6 +3,7 @@ import type { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axio
 
 interface RefreshResponse {
   accessToken: string;
+  refreshToken: string;
 }
 
 // 개발 중에는 Vite 프록시를 거쳐 같은 출처로 요청한다.
@@ -114,16 +115,23 @@ axiosInstance.interceptors.response.use(
     isRefreshing = true;
     try {
       // 백엔드 RefreshResponse의 accessToken 필드로 갱신 토큰을 받는다.
-      const { data } = await rawAxios.post<RefreshResponse>('/auth/refresh', { refreshToken });
+      const { data } = await rawAxios.post<RefreshResponse>(
+        '/auth/refresh', 
+        { refreshToken },
+      );
+
       const nextToken = data.accessToken;
       
       localStorage.setItem('accessToken', nextToken);
+      localStorage.setItem('refreshToken', data.refreshToken);
+
       resolveQueue(nextToken);
       
       if (originalRequest.headers) {
         originalRequest.headers.Authorization = `Bearer ${nextToken}`;
       }
       return axiosInstance(originalRequest);
+      
     } catch (refreshError) {
       resolveQueue(null);
       localStorage.removeItem('accessToken');
