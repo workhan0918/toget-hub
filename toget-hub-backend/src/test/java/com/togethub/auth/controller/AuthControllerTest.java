@@ -128,7 +128,10 @@ class AuthControllerTest {
     void refreshTest() throws Exception {
         // given
         RefreshRequest request = new RefreshRequest("refresh-token");
-        RefreshResponse response = new RefreshResponse("new-access-token");
+        RefreshResponse response = new RefreshResponse(
+                "new-access-token",
+                "new-refresh-token"
+                );
 
         Mockito.when(authService.refresh(any(RefreshRequest.class)))
                 .thenReturn(response);
@@ -139,7 +142,9 @@ class AuthControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken")
-                        .value("new-access-token"));
+                        .value("new-access-token"))
+                .andExpect(jsonPath("$.refreshToken")
+                        .value("new-refresh-token"));
     }
 
     @Test
