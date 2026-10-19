@@ -2,6 +2,7 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import axios from 'axios'; // Axios 에러 타입 지정을 위해 추가
 import axiosInstance from '@/api/axiosInstance';
+import i18n from '@/i18n';
 import type { LoginRequest, LoginResponse, SignupRequest, SignupResponse, User } from '@/types';
 
 interface AuthState {
@@ -38,7 +39,7 @@ export const login = createAsyncThunk<LoginResponse, LoginRequest>(
       if (axios.isAxiosError<BackendErrorResponse>(err) && err.response?.data) {
         return rejectWithValue(err.response.data.message);
       }
-      return rejectWithValue('로그인 서버 통신에 실패했습니다.');
+      return rejectWithValue(i18n.t('login.networkFailed'));
     }
   }
 );
@@ -56,7 +57,7 @@ export const signup = createAsyncThunk<SignupResponse, SignupRequest>(
       if (axios.isAxiosError<BackendErrorResponse>(err) && err.response?.data) {
         return rejectWithValue(err.response.data.message);
       }
-      return rejectWithValue('회원가입 서버 통신에 실패했습니다.');
+      return rejectWithValue(i18n.t('signup.networkFailed'));
     }
   }
 );

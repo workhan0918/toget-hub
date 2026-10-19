@@ -18,6 +18,11 @@ function readSavedLanguage(): Language {
   }
 }
 
+// 날짜 표시용 로케일 (toLocaleDateString 인자)
+export function dateLocale() {
+  return i18n.language === 'ja' ? 'ja-JP' : 'ko-KR';
+}
+
 export function changeLanguage(language: Language) {
   void i18n.changeLanguage(language);
   try {

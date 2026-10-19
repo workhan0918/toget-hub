@@ -9,6 +9,8 @@ import TaskCommentsDialog from '@/components/project/TaskCommentsDialog';
 import TaskInfoDialog from '@/components/project/TaskInfoDialog';
 import TaskDueDatePopover from '@/components/project/TaskDueDatePopover';
 import type { LabelColor, ProjectDetail, ProjectLabel, ProjectMember, ProjectStatus, ProjectTask, TaskLabel } from '@/types/project';
+import { useTranslation } from 'react-i18next';
+import { dateLocale } from '@/i18n';
 
 const LABEL_COLORS: Array<{ value: LabelColor; hex: string }> = [
   { value: 'BLUE', hex: '#3B82F6' }, { value: 'GREEN', hex: '#22C55E' }, { value: 'YELLOW', hex: '#EAB308' },
@@ -52,6 +54,7 @@ function makeRoomBelowPicker(anchor: HTMLElement) {
 }
 
 export default function TaskTablePage() {
+  const { t } = useTranslation();
   const { projectId } = useParams();
   const navigate = useNavigate();
   const id = Number(projectId);
@@ -108,9 +111,9 @@ export default function TaskTablePage() {
       });
       setStatuses([...statusResponse.data].sort((a, b) => a.position - b.position));
       setMembers(memberResponse.data); setLabels(labelResponse.data);
-    } catch (requestError) { setError(getErrorMessage(requestError, '테이블을 불러오지 못했습니다.')); }
+    } catch (requestError) { setError(getErrorMessage(requestError, t('taskTable.loadFailed'))); }
     finally { setIsLoading(false); }
-  }, [id]);
+  }, [id, t]);
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
@@ -164,10 +167,10 @@ export default function TaskTablePage() {
     setTasks((current) => current.map((item) => item.id === task.id ? { ...item, statusId: nextStatusId } : item));
     try {
       await axiosInstance.patch(`/projects/${id}/tasks/${task.id}/status`, { statusId: nextStatusId, position: task.position });
-      setNotice('상태를 저장했습니다.');
+      setNotice(t('taskTable.statusSaved'));
     } catch (requestError) {
       setTasks((current) => current.map((item) => item.id === task.id ? { ...item, statusId: oldStatusId } : item));
-      setError(getErrorMessage(requestError, '상태를 저장하지 못했습니다. 변경 내용을 되돌렸습니다.'));
+      setError(getErrorMessage(requestError, t('taskTable.statusSaveFailed')));
     } finally { setSaving(task.id, false); }
   };
 
@@ -182,10 +185,10 @@ export default function TaskTablePage() {
         dueDate: task.dueDate, labelIds: nextLabels.map((label) => label.id),
       });
       setTasks((current) => current.map((item) => item.id === task.id ? { ...item, ...data } : item));
-      setNotice('라벨을 저장했습니다.');
+      setNotice(t('taskTable.labelsSaved'));
     } catch (requestError) {
       setTasks((current) => current.map((item) => item.id === task.id ? { ...item, labels: previousLabels } : item));
-      setError(getErrorMessage(requestError, '라벨을 저장하지 못했습니다. 변경 내용을 되돌렸습니다.'));
+      setError(getErrorMessage(requestError, t('taskTable.labelsSaveFailed')));
     } finally { setSaving(task.id, false); }
   };
 
@@ -201,10 +204,10 @@ export default function TaskTablePage() {
         dueDate: task.dueDate, labelIds: (task.labels ?? []).map((label) => label.id),
       });
       setTasks((current) => current.map((item) => item.id === task.id ? { ...item, ...data } : item));
-      setNotice('담당자를 저장했습니다.');
+      setNotice(t('taskTable.assigneeSaved'));
     } catch (requestError) {
       setTasks((current) => current.map((item) => item.id === task.id ? { ...item, assigneeId: previousAssigneeId } : item));
-      setError(getErrorMessage(requestError, '담당자를 지정하지 못했습니다. 변경 내용을 되돌렸습니다.'));
+      setError(getErrorMessage(requestError, t('taskTable.assigneeSaveFailed')));
     } finally { setSaving(task.id, false); }
   };
 
@@ -220,21 +223,21 @@ export default function TaskTablePage() {
       const { data } = await axiosInstance.put<ProjectLabel>(`/projects/${id}/labels/${label.id}`, { name: optimistic.name, color: editingLabelColor });
       setLabels((current) => current.map((item) => item.id === label.id ? data : item));
       setTasks((current) => current.map((task) => ({ ...task, labels: (task.labels ?? []).map((item) => item.id === label.id ? { id: data.id, name: data.name, color: data.color, colorHex: data.colorHex } : item) })));
-      setNotice('라벨을 수정했습니다.');
-    } catch (requestError) { setLabels(previousLabels); setTasks(previousTasks); setError(getErrorMessage(requestError, '라벨을 수정하지 못했습니다. 변경 내용을 되돌렸습니다.')); }
+      setNotice(t('taskTable.labelUpdated'));
+    } catch (requestError) { setLabels(previousLabels); setTasks(previousTasks); setError(getErrorMessage(requestError, t('taskTable.labelUpdateFailed'))); }
   };
 
   const deleteLabel = async (label: ProjectLabel) => {
-    if (!window.confirm(`“${label.name}” 라벨을 삭제할까요? 이 라벨은 모든 태스크에서 제거됩니다.`)) return;
+    if (!window.confirm(t('task.labelDeleteConfirm', { name: label.name }))) return;
     const previousLabels = labels; const previousTasks = tasks;
     setLabels((current) => current.filter((item) => item.id !== label.id));
     setTasks((current) => current.map((task) => ({ ...task, labels: (task.labels ?? []).filter((item) => item.id !== label.id) })));
     try {
       await axiosInstance.delete(`/projects/${id}/labels/${label.id}`);
-      setNotice('라벨을 삭제했습니다.'); setError(null);
+      setNotice(t('taskTable.labelDeleted')); setError(null);
     } catch (requestError) {
       setLabels(previousLabels); setTasks(previousTasks);
-      setError(getErrorMessage(requestError, '라벨을 삭제하지 못했습니다. 목록을 복원했습니다.'));
+      setError(getErrorMessage(requestError, t('taskTable.labelDeleteFailed')));
     }
   };
 
@@ -253,71 +256,71 @@ export default function TaskTablePage() {
       setLabels((current) => [...current, data]); setNewLabelName(''); setIsAddingLabel(false);
       const colorHex = data.colorHex || LABEL_COLORS.find((item) => item.value === data.color)?.hex || '#3B82F6';
       void changeLabels(task, [...(task.labels ?? []), { id: data.id, name: data.name, color: data.color, colorHex }]);
-    } catch (requestError) { setError(getErrorMessage(requestError, '라벨을 추가하지 못했습니다.')); }
+    } catch (requestError) { setError(getErrorMessage(requestError, t('taskTable.labelCreateFailed'))); }
   };
 
   const handleBulkDelete = async () => {
-    if (!selected.size || isDeleting || !window.confirm(`선택한 태스크 ${selected.size}개를 삭제할까요?`)) return;
+    if (!selected.size || isDeleting || !window.confirm(t('taskTable.bulkDeleteConfirm', { count: selected.size }))) return;
     const deleting = new Set(selected); setIsDeleting(true); setError(null); setNotice(null);
     const previous = tasks;
     setTasks((current) => current.filter((task) => !deleting.has(task.id)));
     try {
       await axiosInstance.delete(`/projects/${id}/tasks`, { data: { taskIds: Array.from(deleting) } });
-      setSelected(new Set()); setNotice(`${deleting.size}개 태스크를 삭제했습니다.`);
+      setSelected(new Set()); setNotice(t('taskTable.bulkDeleted', { count: deleting.size }));
     } catch (requestError) {
-      setTasks(previous); setError(getErrorMessage(requestError, '태스크를 삭제하지 못했습니다. 목록을 복원했습니다.'));
+      setTasks(previous); setError(getErrorMessage(requestError, t('taskTable.bulkDeleteFailed')));
     } finally { setIsDeleting(false); }
   };
 
   const toggleGroup = (statusId: number) => setCollapsed((current) => { const next = new Set(current); if (next.has(statusId)) next.delete(statusId); else next.add(statusId); return next; });
 
-  if (isLoading) return <main className="min-h-screen bg-[#181b34] p-10 text-center text-white/55">테이블을 불러오는 중...</main>;
-  if (!project) return <main className="min-h-screen bg-[#181b34] p-10 text-center text-red-300">{error ?? '프로젝트를 찾을 수 없습니다.'}</main>;
+  if (isLoading) return <main className="min-h-screen bg-[#181b34] p-10 text-center text-white/55">{t('taskTable.loading')}</main>;
+  if (!project) return <main className="min-h-screen bg-[#181b34] p-10 text-center text-red-300">{error ?? t('project.notFound')}</main>;
 
   return <ProjectShell project={project} active="table">
     <header className="flex flex-wrap items-end justify-between gap-4">
-      <div><p className="text-xs font-semibold tracking-wide text-sky-300">PROJECT TABLE</p><h1 className="mt-2 text-3xl font-semibold">{project.name}</h1><p className="mt-2 text-sm text-white/45">프로젝트의 태스크와 진행 상태를 한곳에서 관리하세요.</p></div>
-      <button type="button" onClick={() => setIsCreateOpen((open) => !open)} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-sky-400 px-4 text-sm font-semibold text-[#10132b] transition hover:-translate-y-0.5 hover:bg-sky-300"><Icon name="plus" className="h-4 w-4" />새 태스크</button>
+      <div><p className="text-xs font-semibold tracking-wide text-sky-300">PROJECT TABLE</p><h1 className="mt-2 text-3xl font-semibold">{project.name}</h1><p className="mt-2 text-sm text-white/45">{t('taskTable.subtitle')}</p></div>
+      <button type="button" onClick={() => setIsCreateOpen((open) => !open)} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-sky-400 px-4 text-sm font-semibold text-[#10132b] transition hover:-translate-y-0.5 hover:bg-sky-300"><Icon name="plus" className="h-4 w-4" />{t('taskTable.newTask')}</button>
     </header>
 
-    <nav aria-label="프로젝트 보기" className="mt-6 flex h-12 items-stretch gap-6 border-b border-white/10 text-sm">
-      <span aria-current="page" className="relative flex items-center px-2 font-semibold leading-5 text-sky-300 after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-sky-300">메인 테이블</span>
-      <button type="button" onClick={() => navigate(`/projects/${id}/board`)} className="flex items-center px-2 leading-5 text-white/45 transition hover:text-white">칸반</button>
+    <nav aria-label={t('task.viewNav')} className="mt-6 flex h-12 items-stretch gap-6 border-b border-white/10 text-sm">
+      <span aria-current="page" className="relative flex items-center px-2 font-semibold leading-5 text-sky-300 after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-sky-300">{t('task.mainTable')}</span>
+      <button type="button" onClick={() => navigate(`/projects/${id}/board`)} className="flex items-center px-2 leading-5 text-white/45 transition hover:text-white">{t('project.navBoard')}</button>
     </nav>
 
-    {error && <div role="alert" className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-red-300/25 bg-red-400/10 px-4 py-3 text-sm text-red-200"><span>{error}</span><button type="button" onClick={() => setError(null)} aria-label="오류 닫기">×</button></div>}
+    {error && <div role="alert" className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-red-300/25 bg-red-400/10 px-4 py-3 text-sm text-red-200"><span>{error}</span><button type="button" onClick={() => setError(null)} aria-label={t('taskTable.closeError')}>×</button></div>}
     {notice && !error && <p role="status" className="mt-4 rounded-xl border border-emerald-300/20 bg-emerald-300/[0.07] px-4 py-2.5 text-sm text-emerald-200">{notice}</p>}
-    {isCreateOpen && <div className="mt-5"><TaskCreatePanel projectId={project.id} statuses={statuses} members={members} onClose={() => setIsCreateOpen(false)} onCreated={(task) => { setTasks((current) => [...current, task]); setNotice('새 태스크를 추가했습니다.'); setIsCreateOpen(false); }} /></div>}
+    {isCreateOpen && <div className="mt-5"><TaskCreatePanel projectId={project.id} statuses={statuses} members={members} onClose={() => setIsCreateOpen(false)} onCreated={(task) => { setTasks((current) => [...current, task]); setNotice(t('taskTable.created')); setIsCreateOpen(false); }} /></div>}
 
     <section className="mt-5 overflow-visible rounded-2xl border border-white/10 bg-[#15172d]/70 shadow-xl shadow-black/10">
       <div className="flex flex-wrap items-center gap-2 border-b border-white/10 p-3">
-        <label className="relative flex h-11 min-w-40 flex-1 items-center gap-2 rounded-xl px-3 text-sm text-white/75 transition hover:bg-white/5 sm:max-w-sm"><Icon name="search" className="pointer-events-none h-4 w-4 shrink-0 text-white/45" /><span className="sr-only">태스크 검색</span><input value={query} onChange={(event) => setQuery(event.target.value)} className="h-full min-w-0 flex-1 bg-transparent text-sm leading-none outline-none placeholder:text-white/40 focus:ring-0" placeholder="검색" /></label>
+        <label className="relative flex h-11 min-w-40 flex-1 items-center gap-2 rounded-xl px-3 text-sm text-white/75 transition hover:bg-white/5 sm:max-w-sm"><Icon name="search" className="pointer-events-none h-4 w-4 shrink-0 text-white/45" /><span className="sr-only">{t('taskTable.searchLabel')}</span><input value={query} onChange={(event) => setQuery(event.target.value)} className="h-full min-w-0 flex-1 bg-transparent text-sm leading-none outline-none placeholder:text-white/40 focus:ring-0" placeholder={t('taskTable.searchPlaceholder')} /></label>
         <label className={toolbarDropdownClassName}>
           <Icon name="person" className="pointer-events-none h-4 w-4 shrink-0 text-white/65" />
-          <span className="min-w-0 flex-1 truncate">{memberFilter === 'all' ? '담당자' : members.find((member) => String(member.userId) === memberFilter)?.name ?? '담당자'}</span>
+          <span className="min-w-0 flex-1 truncate">{memberFilter === 'all' ? t('common.assignee') : members.find((member) => String(member.userId) === memberFilter)?.name ?? t('common.assignee')}</span>
           <Icon name="chevron" className="pointer-events-none h-3.5 w-3.5 shrink-0 text-white/50" />
-          <span className="sr-only">담당자 필터</span>
-          <select aria-label="담당자 필터" value={memberFilter} onChange={(event) => setMemberFilter(event.target.value)} className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0">
-            <option className="bg-[#202440] text-white" value="all">담당자</option>
+          <span className="sr-only">{t('taskTable.assigneeFilter')}</span>
+          <select aria-label={t('taskTable.assigneeFilter')} value={memberFilter} onChange={(event) => setMemberFilter(event.target.value)} className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0">
+            <option className="bg-[#202440] text-white" value="all">{t('common.assignee')}</option>
             {members.map((member) => <option className="bg-[#202440] text-white" key={member.userId} value={member.userId}>{member.name}</option>)}
           </select>
         </label>
         <label className={toolbarDropdownClassName}>
           <Icon name="filter" className="pointer-events-none h-4 w-4 shrink-0 text-white/65" />
-          <span className="min-w-0 flex-1 truncate">{statusFilter === 'all' ? '필터' : statuses.find((status) => String(status.id) === statusFilter)?.name ?? '필터'}</span>
+          <span className="min-w-0 flex-1 truncate">{statusFilter === 'all' ? t('taskTable.filter') : statuses.find((status) => String(status.id) === statusFilter)?.name ?? t('taskTable.filter')}</span>
           <Icon name="chevron" className="pointer-events-none h-3.5 w-3.5 shrink-0 text-white/50" />
-          <span className="sr-only">상태 필터</span>
-          <select aria-label="상태 필터" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0">
-            <option className="bg-[#202440] text-white" value="all">필터</option>
+          <span className="sr-only">{t('taskTable.statusFilter')}</span>
+          <select aria-label={t('taskTable.statusFilter')} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0">
+            <option className="bg-[#202440] text-white" value="all">{t('taskTable.filter')}</option>
             {statuses.map((status) => <option className="bg-[#202440] text-white" key={status.id} value={status.id}>{status.name}</option>)}
           </select>
         </label>
-        <button type="button" onClick={() => setSortByName((current) => !current)} aria-pressed={sortByName} className={`inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-3 text-sm leading-none transition hover:bg-white/5 ${sortByName ? 'text-sky-300' : 'text-white/65'}`}><Icon name="sort" className="h-4 w-4" />정렬</button>
-        <span className="ml-auto hidden text-xs text-white/35 sm:block">{visibleTasks.length}개 항목</span>
-        {selected.size > 0 && <button type="button" onClick={() => void handleBulkDelete()} disabled={isDeleting} className="h-9 rounded-lg border border-red-300/25 px-3 text-sm font-medium text-red-200 transition hover:bg-red-400/10 disabled:opacity-50">{isDeleting ? '삭제 중…' : `삭제 (${selected.size})`}</button>}
+        <button type="button" onClick={() => setSortByName((current) => !current)} aria-pressed={sortByName} className={`inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-3 text-sm leading-none transition hover:bg-white/5 ${sortByName ? 'text-sky-300' : 'text-white/65'}`}><Icon name="sort" className="h-4 w-4" />{t('taskTable.sort')}</button>
+        <span className="ml-auto hidden text-xs text-white/35 sm:block">{t('taskTable.itemCount', { count: visibleTasks.length })}</span>
+        {selected.size > 0 && <button type="button" onClick={() => void handleBulkDelete()} disabled={isDeleting} className="h-9 rounded-lg border border-red-300/25 px-3 text-sm font-medium text-red-200 transition hover:bg-red-400/10 disabled:opacity-50">{isDeleting ? t('common.deleting') : t('taskTable.deleteCount', { count: selected.size })}</button>}
       </div>
 
-      {visibleTasks.length === 0 ? <div className="px-6 py-16 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-300/10 text-sky-200"><Icon name="list" className="h-6 w-6" /></div><p className="mt-4 font-medium text-white/75">{tasks.length ? '조건에 맞는 태스크가 없습니다' : '아직 태스크가 없습니다'}</p><p className="mt-1 text-sm text-white/40">검색이나 필터를 조정하거나 새 태스크를 추가해보세요.</p>{!tasks.length && <button type="button" onClick={() => setIsCreateOpen(true)} className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-sky-300 transition hover:bg-sky-300/10"><Icon name="plus" className="h-4 w-4" />첫 태스크 만들기</button>}</div> : <div className="space-y-7 px-3 py-5 sm:px-5">
+      {visibleTasks.length === 0 ? <div className="px-6 py-16 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-300/10 text-sky-200"><Icon name="list" className="h-6 w-6" /></div><p className="mt-4 font-medium text-white/75">{tasks.length ? t('taskTable.noMatch') : t('taskTable.empty')}</p><p className="mt-1 text-sm text-white/40">{t('taskTable.emptyHint')}</p>{!tasks.length && <button type="button" onClick={() => setIsCreateOpen(true)} className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-sky-300 transition hover:bg-sky-300/10"><Icon name="plus" className="h-4 w-4" />{t('taskTable.firstTask')}</button>}</div> : <div className="space-y-7 px-3 py-5 sm:px-5">
         {groups.filter(({ tasks: groupedTasks }) => groupedTasks.length > 0 || statusFilter === 'all').map(({ status, tasks: groupedTasks }) => {
           const isCollapsed = collapsed.has(status.id);
           return <section key={status.id}>
@@ -325,19 +328,19 @@ export default function TaskTablePage() {
               <Icon name="chevron" className={`h-4 w-4 transition-transform ${isCollapsed ? '-rotate-90' : ''}`} /><span style={{ color: status.colorCode }}>{status.name}</span><span className="font-normal text-white/35">{groupedTasks.length}</span>
             </button>
             {!isCollapsed && <div className="overflow-x-auto rounded-xl border border-white/10"><table className="w-full min-w-[960px] table-fixed border-collapse text-left text-sm"><colgroup><col className="w-11" /><col /><col className="w-14" /><col className="w-52" /><col className="w-64" /><col className="w-32" /></colgroup><thead className="bg-white/[0.035] text-xs text-white/50"><tr>
-              <th className="px-3 py-3"><input type="checkbox" checked={groupedTasks.length > 0 && groupedTasks.every((task) => selected.has(task.id))} onChange={() => setSelected((current) => { const next = new Set(current); if (groupedTasks.every((task) => selected.has(task.id))) groupedTasks.forEach((task) => next.delete(task.id)); else groupedTasks.forEach((task) => next.add(task.id)); return next; })} aria-label={`${status.name} 그룹 전체 선택`} className="h-4 w-4 accent-sky-400" /></th>
-              <th className="px-3 py-3">태스크</th><th className="px-2 py-3 text-center">댓글</th><th className="px-3 py-3">담당자</th><th className="px-3 py-3">상태 · 라벨</th><th className="px-3 py-3">마감일</th>
+              <th className="px-3 py-3"><input type="checkbox" checked={groupedTasks.length > 0 && groupedTasks.every((task) => selected.has(task.id))} onChange={() => setSelected((current) => { const next = new Set(current); if (groupedTasks.every((task) => selected.has(task.id))) groupedTasks.forEach((task) => next.delete(task.id)); else groupedTasks.forEach((task) => next.add(task.id)); return next; })} aria-label={t('taskTable.selectGroup', { name: status.name })} className="h-4 w-4 accent-sky-400" /></th>
+              <th className="px-3 py-3">{t('taskTable.colTask')}</th><th className="px-2 py-3 text-center">{t('taskTable.colComments')}</th><th className="px-3 py-3">{t('common.assignee')}</th><th className="px-3 py-3">{t('taskTable.colStatusLabel')}</th><th className="px-3 py-3">{t('common.dueDate')}</th>
             </tr></thead><tbody className="divide-y divide-white/[0.08]">{groupedTasks.map((task) => {
               const assignee = task.assigneeId ? memberById.get(task.assigneeId) : null;
               const taskLabels = task.labels ?? [];
               const isSaving = savingTasks.has(task.id);
               return <tr key={task.id} className="group transition-colors hover:bg-white/[0.035]">
-                <td className="px-3 py-3"><input type="checkbox" checked={selected.has(task.id)} onChange={() => toggleOne(task.id)} aria-label={`${task.title} 선택`} className="h-4 w-4 accent-sky-400" /></td>
+                <td className="px-3 py-3"><input type="checkbox" checked={selected.has(task.id)} onChange={() => toggleOne(task.id)} aria-label={t('taskTable.selectTask', { title: task.title })} className="h-4 w-4 accent-sky-400" /></td>
                 <td className="px-3 py-3"><button type="button" onClick={() => setInfoTask(task)} className="block w-full truncate text-left font-medium text-white/85 transition hover:text-sky-200">{task.title}</button>{task.description && <p className="mt-1 w-full truncate text-xs text-white/35">{task.description}</p>}</td>
-                <td className="px-2 py-3 text-center"><button type="button" onClick={() => setCommentTask(task)} aria-label={`${task.title} 댓글 ${task.commentCount ?? 0}개 보기`} className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/[0.03] text-white/55 transition hover:border-sky-300/50 hover:bg-sky-300/10 hover:text-sky-200"><svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8"><path strokeLinecap="round" strokeLinejoin="round" d="M7 18.5 3.5 21V6.8A2.8 2.8 0 0 1 6.3 4h11.4a2.8 2.8 0 0 1 2.8 2.8v8.4a2.8 2.8 0 0 1-2.8 2.8H7Z" /></svg><span aria-hidden="true" className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border border-[#15172d] bg-sky-400 px-1 text-[9px] font-bold leading-none text-[#10132b]">{task.commentCount ?? 0}</span></button></td>
-                <td className="px-3 py-2"><label className="flex h-9 min-w-0 items-center gap-2 rounded-lg px-1.5 transition hover:bg-white/5"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sky-300/10 text-xs font-semibold text-sky-200">{assignee ? assignee.name.slice(0, 1) : <Icon name="plus" className="h-3.5 w-3.5" />}</span><select aria-label={`${task.title} 담당자`} title={assignee?.name ?? '미배정'} value={task.assigneeId ?? ''} disabled={isSaving} onChange={(event) => void updateTaskAssignee(task, event.target.value)} className="min-w-0 flex-1 appearance-none truncate bg-transparent text-xs leading-none text-white/85 outline-none disabled:opacity-50"><option className="bg-[#202440] text-white" value="">미배정</option>{members.map((member) => <option className="bg-[#202440] text-white" key={member.userId} value={member.userId}>{member.name}</option>)}</select><Icon name="chevron" className="h-3.5 w-3.5 shrink-0 text-white/45" /></label></td>
-                <td className="px-3 py-2.5"><button type="button" aria-expanded={activePicker === task.id} onClick={(event) => { const target = event.currentTarget; if (activePicker === task.id) { setActivePicker(null); return; } pickerAnchorRef.current = target; makeRoomBelowPicker(target); setPickerPosition(getPickerPosition(target.getBoundingClientRect())); setActivePicker(task.id); setIsAddingLabel(false); }} className="flex min-h-9 w-full flex-wrap items-center gap-1.5 rounded-lg px-1 py-1 text-left transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-sky-300/40"><span className="rounded-md px-2.5 py-1 text-xs font-semibold" style={{ backgroundColor: `${statusById.get(task.statusId)?.colorCode ?? '#7dd3fc'}25`, color: statusById.get(task.statusId)?.colorCode ?? '#7dd3fc' }}>{statusById.get(task.statusId)?.name ?? '상태 없음'}</span>{taskLabels.slice(0, 2).map((label) => <span key={label.id} className="rounded-full px-2 py-1 text-[10px] font-medium" style={{ backgroundColor: `${label.colorHex}22`, color: label.colorHex }}>{label.name}</span>)}{taskLabels.length > 2 && <span className="text-[10px] text-white/45">+{taskLabels.length - 2}</span>}{isSaving && <span className="ml-auto h-3 w-3 animate-spin rounded-full border border-white/25 border-t-sky-300" aria-label="저장 중" />}</button></td>
-                <td className="px-3 py-2"><button type="button" onClick={(event) => { setDueDateAnchor(event.currentTarget); setDueDateTask(task); }} aria-label={`${task.title} 마감일 변경`} className="min-h-9 min-w-16 rounded-lg px-2 text-left text-sm text-white/65 transition hover:bg-white/5 hover:text-sky-200">{task.dueDate ? new Date(`${task.dueDate}T00:00:00`).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) : <span className="text-white/30">+ 날짜</span>}</button></td>
+                <td className="px-2 py-3 text-center"><button type="button" onClick={() => setCommentTask(task)} aria-label={t('taskTable.viewComments', { title: task.title, count: task.commentCount ?? 0 })} className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/[0.03] text-white/55 transition hover:border-sky-300/50 hover:bg-sky-300/10 hover:text-sky-200"><svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8"><path strokeLinecap="round" strokeLinejoin="round" d="M7 18.5 3.5 21V6.8A2.8 2.8 0 0 1 6.3 4h11.4a2.8 2.8 0 0 1 2.8 2.8v8.4a2.8 2.8 0 0 1-2.8 2.8H7Z" /></svg><span aria-hidden="true" className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border border-[#15172d] bg-sky-400 px-1 text-[9px] font-bold leading-none text-[#10132b]">{task.commentCount ?? 0}</span></button></td>
+                <td className="px-3 py-2"><label className="flex h-9 min-w-0 items-center gap-2 rounded-lg px-1.5 transition hover:bg-white/5"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sky-300/10 text-xs font-semibold text-sky-200">{assignee ? assignee.name.slice(0, 1) : <Icon name="plus" className="h-3.5 w-3.5" />}</span><select aria-label={t('taskTable.taskAssignee', { title: task.title })} title={assignee?.name ?? t('common.unassigned')} value={task.assigneeId ?? ''} disabled={isSaving} onChange={(event) => void updateTaskAssignee(task, event.target.value)} className="min-w-0 flex-1 appearance-none truncate bg-transparent text-xs leading-none text-white/85 outline-none disabled:opacity-50"><option className="bg-[#202440] text-white" value="">{t('common.unassigned')}</option>{members.map((member) => <option className="bg-[#202440] text-white" key={member.userId} value={member.userId}>{member.name}</option>)}</select><Icon name="chevron" className="h-3.5 w-3.5 shrink-0 text-white/45" /></label></td>
+                <td className="px-3 py-2.5"><button type="button" aria-expanded={activePicker === task.id} onClick={(event) => { const target = event.currentTarget; if (activePicker === task.id) { setActivePicker(null); return; } pickerAnchorRef.current = target; makeRoomBelowPicker(target); setPickerPosition(getPickerPosition(target.getBoundingClientRect())); setActivePicker(task.id); setIsAddingLabel(false); }} className="flex min-h-9 w-full flex-wrap items-center gap-1.5 rounded-lg px-1 py-1 text-left transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-sky-300/40"><span className="rounded-md px-2.5 py-1 text-xs font-semibold" style={{ backgroundColor: `${statusById.get(task.statusId)?.colorCode ?? '#7dd3fc'}25`, color: statusById.get(task.statusId)?.colorCode ?? '#7dd3fc' }}>{statusById.get(task.statusId)?.name ?? t('common.noStatus')}</span>{taskLabels.slice(0, 2).map((label) => <span key={label.id} className="rounded-full px-2 py-1 text-[10px] font-medium" style={{ backgroundColor: `${label.colorHex}22`, color: label.colorHex }}>{label.name}</span>)}{taskLabels.length > 2 && <span className="text-[10px] text-white/45">+{taskLabels.length - 2}</span>}{isSaving && <span className="ml-auto h-3 w-3 animate-spin rounded-full border border-white/25 border-t-sky-300" aria-label={t('common.saving')} />}</button></td>
+                <td className="px-3 py-2"><button type="button" onClick={(event) => { setDueDateAnchor(event.currentTarget); setDueDateTask(task); }} aria-label={t('taskTable.changeDueDate', { title: task.title })} className="min-h-9 min-w-16 rounded-lg px-2 text-left text-sm text-white/65 transition hover:bg-white/5 hover:text-sky-200">{task.dueDate ? new Date(`${task.dueDate}T00:00:00`).toLocaleDateString(dateLocale(), { month: 'numeric', day: 'numeric' }) : <span className="text-white/30">{t('taskTable.addDate')}</span>}</button></td>
               </tr>;
             })}</tbody></table></div>}
           </section>;
@@ -349,13 +352,13 @@ export default function TaskTablePage() {
       if (!task) return null;
       const taskLabels = task.labels ?? [];
       const isSaving = savingTasks.has(task.id);
-      return createPortal(<div ref={pickerRef} role="dialog" aria-label="상태 및 라벨 편집" className="fixed z-[100] w-[min(320px,calc(100vw-24px))] overflow-y-auto rounded-xl border border-white/15 bg-[#202440] p-3 text-white shadow-2xl shadow-black/50" style={{ top: pickerPosition.top, left: pickerPosition.left, maxHeight: pickerPosition.maxHeight }}>
-        <div className="flex items-center justify-between"><p className="text-xs font-semibold text-white/55">상태 변경</p><button type="button" onClick={() => setActivePicker(null)} aria-label="메뉴 닫기" className="rounded px-1 text-white/45 hover:bg-white/10">×</button></div>
+      return createPortal(<div ref={pickerRef} role="dialog" aria-label={t('taskTable.pickerLabel')} className="fixed z-[100] w-[min(320px,calc(100vw-24px))] overflow-y-auto rounded-xl border border-white/15 bg-[#202440] p-3 text-white shadow-2xl shadow-black/50" style={{ top: pickerPosition.top, left: pickerPosition.left, maxHeight: pickerPosition.maxHeight }}>
+        <div className="flex items-center justify-between"><p className="text-xs font-semibold text-white/55">{t('taskTable.changeStatus')}</p><button type="button" onClick={() => setActivePicker(null)} aria-label={t('taskTable.closeMenu')} className="rounded px-1 text-white/45 hover:bg-white/10">×</button></div>
         <div className="mt-2 grid grid-cols-2 gap-1.5">{statuses.map((option) => <button key={option.id} type="button" onClick={() => void changeStatus(task, option.id)} className="truncate rounded-lg px-2 py-2 text-left text-xs transition hover:bg-white/10" style={{ color: option.colorCode, backgroundColor: task.statusId === option.id ? `${option.colorCode}20` : undefined }}>{task.statusId === option.id ? '✓ ' : ''}{option.name}</button>)}</div>
         <div className="my-3 border-t border-white/10" />
-        <div className="flex items-center justify-between"><p className="text-xs font-semibold text-white/55">라벨</p><button type="button" onClick={() => setIsAddingLabel((current) => !current)} className="rounded-md px-2 py-1 text-xs font-medium text-sky-200 transition hover:bg-sky-300/10">＋ 라벨 추가</button></div>
-        <div className="mt-2 space-y-1">{labels.length ? labels.map((label) => { const checked = taskLabels.some((item) => item.id === label.id); const editing = editingLabelId === label.id; return <div key={label.id} className="rounded-lg px-1.5 py-1 transition hover:bg-white/5">{editing ? <div className="space-y-2"><input value={editingLabelName} onChange={(event) => setEditingLabelName(event.target.value)} maxLength={50} aria-label="라벨 이름 수정" className="h-8 w-full rounded-md border border-white/10 bg-[#15172d] px-2 text-xs text-white outline-none placeholder:text-white/40" /><div className="flex items-center justify-between"><div className="flex gap-1">{LABEL_COLORS.map((color) => <button key={color.value} type="button" aria-label={`${color.value} 색상`} aria-pressed={editingLabelColor === color.value} onClick={() => setEditingLabelColor(color.value)} className={`h-5 w-5 rounded-full border-2 transition ${editingLabelColor === color.value ? 'scale-110 border-white shadow-[0_0_0_1px_rgba(255,255,255,0.35)]' : 'border-transparent'}`} style={{ backgroundColor: color.hex }} />)}</div><div className="flex gap-1"><button type="button" onClick={() => setEditingLabelId(null)} className="rounded px-2 py-1 text-[10px] text-white/45 hover:bg-white/5">취소</button><button type="button" onClick={() => void updateLabel(label)} className="rounded bg-sky-400 px-2 py-1 text-[10px] font-semibold text-[#10132b]">저장</button></div></div></div> : <div className="flex items-center gap-1"><label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md py-1 text-xs"><input type="checkbox" checked={checked} disabled={isSaving} onChange={() => toggleLabel(task, label)} className="h-3.5 w-3.5 accent-sky-400" /><span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: label.colorHex }} /><span className="min-w-0 flex-1 truncate text-white/75">{label.name}</span>{checked && <span className="text-sky-300">✓</span>}</label><button type="button" onClick={() => { setEditingLabelId(label.id); setEditingLabelName(label.name); setEditingLabelColor(label.color); }} aria-label={`${label.name} 라벨 수정`} className="rounded px-1.5 py-1 text-[10px] text-white/40 hover:bg-white/10 hover:text-white">수정</button><button type="button" onClick={() => void deleteLabel(label)} aria-label={`${label.name} 라벨 삭제`} className="rounded px-1.5 py-1 text-[10px] text-red-200/60 hover:bg-red-400/10 hover:text-red-200">삭제</button></div>}</div>; }) : <p className="px-2 py-2 text-xs text-white/35">아직 등록된 라벨이 없습니다.</p>}</div>
-        {isAddingLabel && <form className="mt-3 border-t border-white/10 pt-3" onSubmit={(event) => { event.preventDefault(); void createLabel(task); }}><label className="sr-only" htmlFor={`label-name-${task.id}`}>새 라벨 이름</label><input id={`label-name-${task.id}`} autoFocus value={newLabelName} onChange={(event) => setNewLabelName(event.target.value)} maxLength={50} placeholder="라벨 이름" className="h-9 w-full rounded-lg border border-white/10 bg-[#15172d] px-2.5 text-xs text-white outline-none placeholder:text-white/40 focus:border-sky-300/50" /><div className="mt-2 flex items-center justify-between gap-2"><div className="flex gap-1">{LABEL_COLORS.map((color) => <button key={color.value} type="button" aria-label={`${color.value} 색상`} aria-pressed={newLabelColor === color.value} onClick={() => setNewLabelColor(color.value)} className={`h-6 w-6 rounded-full border-2 transition ${newLabelColor === color.value ? 'scale-110 border-white shadow-[0_0_0_1px_rgba(255,255,255,0.35)]' : 'border-transparent'}`} style={{ backgroundColor: color.hex }} />)}</div><button type="submit" disabled={!newLabelName.trim()} className="rounded-lg bg-sky-400 px-3 py-1.5 text-xs font-semibold text-[#10132b] disabled:opacity-40">추가</button></div></form>}
+        <div className="flex items-center justify-between"><p className="text-xs font-semibold text-white/55">{t('task.labels')}</p><button type="button" onClick={() => setIsAddingLabel((current) => !current)} className="rounded-md px-2 py-1 text-xs font-medium text-sky-200 transition hover:bg-sky-300/10">{t('task.addLabel')}</button></div>
+        <div className="mt-2 space-y-1">{labels.length ? labels.map((label) => { const checked = taskLabels.some((item) => item.id === label.id); const editing = editingLabelId === label.id; return <div key={label.id} className="rounded-lg px-1.5 py-1 transition hover:bg-white/5">{editing ? <div className="space-y-2"><input value={editingLabelName} onChange={(event) => setEditingLabelName(event.target.value)} maxLength={50} aria-label={t('task.editLabelName')} className="h-8 w-full rounded-md border border-white/10 bg-[#15172d] px-2 text-xs text-white outline-none placeholder:text-white/40" /><div className="flex items-center justify-between"><div className="flex gap-1">{LABEL_COLORS.map((color) => <button key={color.value} type="button" aria-label={t('common.colorAria', { color: color.value })} aria-pressed={editingLabelColor === color.value} onClick={() => setEditingLabelColor(color.value)} className={`h-5 w-5 rounded-full border-2 transition ${editingLabelColor === color.value ? 'scale-110 border-white shadow-[0_0_0_1px_rgba(255,255,255,0.35)]' : 'border-transparent'}`} style={{ backgroundColor: color.hex }} />)}</div><div className="flex gap-1"><button type="button" onClick={() => setEditingLabelId(null)} className="rounded px-2 py-1 text-[10px] text-white/45 hover:bg-white/5">{t('common.cancel')}</button><button type="button" onClick={() => void updateLabel(label)} className="rounded bg-sky-400 px-2 py-1 text-[10px] font-semibold text-[#10132b]">{t('common.save')}</button></div></div></div> : <div className="flex items-center gap-1"><label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md py-1 text-xs"><input type="checkbox" checked={checked} disabled={isSaving} onChange={() => toggleLabel(task, label)} className="h-3.5 w-3.5 accent-sky-400" /><span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: label.colorHex }} /><span className="min-w-0 flex-1 truncate text-white/75">{label.name}</span>{checked && <span className="text-sky-300">✓</span>}</label><button type="button" onClick={() => { setEditingLabelId(label.id); setEditingLabelName(label.name); setEditingLabelColor(label.color); }} aria-label={t('taskTable.editLabelAria', { name: label.name })} className="rounded px-1.5 py-1 text-[10px] text-white/40 hover:bg-white/10 hover:text-white">{t('common.edit')}</button><button type="button" onClick={() => void deleteLabel(label)} aria-label={t('taskTable.deleteLabelAria', { name: label.name })} className="rounded px-1.5 py-1 text-[10px] text-red-200/60 hover:bg-red-400/10 hover:text-red-200">{t('common.delete')}</button></div>}</div>; }) : <p className="px-2 py-2 text-xs text-white/35">{t('taskTable.noLabels')}</p>}</div>
+        {isAddingLabel && <form className="mt-3 border-t border-white/10 pt-3" onSubmit={(event) => { event.preventDefault(); void createLabel(task); }}><label className="sr-only" htmlFor={`label-name-${task.id}`}>{t('task.newLabelName')}</label><input id={`label-name-${task.id}`} autoFocus value={newLabelName} onChange={(event) => setNewLabelName(event.target.value)} maxLength={50} placeholder={t('task.labelNamePlaceholder')} className="h-9 w-full rounded-lg border border-white/10 bg-[#15172d] px-2.5 text-xs text-white outline-none placeholder:text-white/40 focus:border-sky-300/50" /><div className="mt-2 flex items-center justify-between gap-2"><div className="flex gap-1">{LABEL_COLORS.map((color) => <button key={color.value} type="button" aria-label={t('common.colorAria', { color: color.value })} aria-pressed={newLabelColor === color.value} onClick={() => setNewLabelColor(color.value)} className={`h-6 w-6 rounded-full border-2 transition ${newLabelColor === color.value ? 'scale-110 border-white shadow-[0_0_0_1px_rgba(255,255,255,0.35)]' : 'border-transparent'}`} style={{ backgroundColor: color.hex }} />)}</div><button type="submit" disabled={!newLabelName.trim()} className="rounded-lg bg-sky-400 px-3 py-1.5 text-xs font-semibold text-[#10132b] disabled:opacity-40">{t('common.add')}</button></div></form>}
       </div>, document.body);
     })()}
     {commentTask && <TaskCommentsDialog projectId={id} task={commentTask} onClose={() => setCommentTask(null)} onCountChange={updateCommentCount} />}

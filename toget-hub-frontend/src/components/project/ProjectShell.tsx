@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAppDispatch } from '@/app/hooks';
 import { logout } from '@/features/auth/authSlice';
 import type { ProjectDetail } from '@/types/project';
+import { useTranslation } from 'react-i18next';
+import LanguageToggle from '@/components/common/LanguageToggle';
 
 type ProjectSection = 'overview' | 'table' | 'board' | 'dashboard';
 
@@ -12,14 +14,15 @@ interface ProjectShellProps {
   children: ReactNode;
 }
 
-const sectionItems: Array<{ id: ProjectSection; label: string; path: (id: number) => string }> = [
-  { id: 'overview', label: '프로젝트 정보', path: (id) => `/projects/${id}` },
-  { id: 'table', label: '테이블', path: (id) => `/projects/${id}/tableview` },
-  { id: 'board', label: '칸반', path: (id) => `/projects/${id}/board` },
-  { id: 'dashboard', label: '대시보드', path: (id) => `/projects/${id}/dashboard` },
+const sectionItems: Array<{ id: ProjectSection; labelKey: string; path: (id: number) => string }> = [
+  { id: 'overview', labelKey: 'project.navOverview', path: (id) => `/projects/${id}` },
+  { id: 'table', labelKey: 'project.navTable', path: (id) => `/projects/${id}/tableview` },
+  { id: 'board', labelKey: 'project.navBoard', path: (id) => `/projects/${id}/board` },
+  { id: 'dashboard', labelKey: 'project.navDashboard', path: (id) => `/projects/${id}/dashboard` },
 ];
 
 export default function ProjectShell({ project, active, children }: ProjectShellProps) {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
@@ -31,13 +34,14 @@ export default function ProjectShell({ project, active, children }: ProjectShell
   return (
     <div className="min-h-screen bg-[#181b34] text-white">
       <header className="flex h-20 items-center justify-between border-b border-white/10 px-6 lg:px-8">
-        <Link to="/dashboard" aria-label="toget'hub 홈">
+        <Link to="/dashboard" aria-label={t('common.homeAlt')}>
           <img src="/brand/togethub-logo.svg" alt="toget'hub" className="h-auto w-44" />
         </Link>
         <div className="flex items-center gap-2">
-          <Link to={`/workspaces/${project.workspaceId}`} className="rounded-xl px-3 py-2 text-sm font-medium text-white/60 transition hover:bg-white/5 hover:text-white">워크스페이스</Link>
-          <Link to="/profile" className="rounded-xl px-3 py-2 text-sm font-medium text-white/60 transition hover:bg-white/5 hover:text-white">내 프로필</Link>
-          <button type="button" onClick={handleLogout} className="rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-sm font-medium text-white/80 transition hover:bg-pink-400/10 hover:text-white">로그아웃</button>
+          <LanguageToggle />
+          <Link to={`/workspaces/${project.workspaceId}`} className="rounded-xl px-3 py-2 text-sm font-medium text-white/60 transition hover:bg-white/5 hover:text-white">{t('common.workspace')}</Link>
+          <Link to="/profile" className="rounded-xl px-3 py-2 text-sm font-medium text-white/60 transition hover:bg-white/5 hover:text-white">{t('common.myProfile')}</Link>
+          <button type="button" onClick={handleLogout} className="rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-sm font-medium text-white/80 transition hover:bg-pink-400/10 hover:text-white">{t('common.logout')}</button>
         </div>
       </header>
 
@@ -48,7 +52,7 @@ export default function ProjectShell({ project, active, children }: ProjectShell
           <nav className="space-y-1 text-sm">
             {sectionItems.map((item) => (
               <Link key={item.id} to={item.path(project.id)} aria-current={active === item.id ? 'page' : undefined} className={`block rounded-xl px-3 py-2.5 font-medium transition focus:outline-none focus:ring-2 focus:ring-sky-300/60 ${active === item.id ? 'bg-white/10 text-white' : 'text-white/60 hover:bg-white/5 hover:text-white'}`}>
-                {item.label}
+                {t(item.labelKey)}
               </Link>
             ))}
           </nav>
@@ -59,7 +63,7 @@ export default function ProjectShell({ project, active, children }: ProjectShell
             <nav className="flex min-w-max gap-1">
               {sectionItems.map((item) => (
                 <Link key={item.id} to={item.path(project.id)} className={`border-b-2 px-3 py-3 text-sm font-medium transition ${active === item.id ? 'border-sky-300 text-sky-300' : 'border-transparent text-white/50 hover:text-white'}`}>
-                  {item.label}
+                  {t(item.labelKey)}
                 </Link>
               ))}
             </nav>
