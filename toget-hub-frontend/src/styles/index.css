@@ -2,6 +2,220 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Shared by pages and portals through the document root. */
+:root {
+  --theme-foreground: 255 255 255;
+  --theme-canvas: 24 27 52;
+  --theme-surface: 21 23 45;
+  --theme-raised: 27 30 58;
+  --theme-popover: 32 36 64;
+  --theme-hover: 32 36 68;
+  --theme-input: 16 19 43;
+  --theme-inverse: 16 19 43;
+  --theme-inverse-canvas: 24 27 52;
+  --theme-accent-text: 125 211 252;
+  --theme-danger-text: 254 202 202;
+  --theme-warning-text: 252 211 77;
+  --theme-sky-300: 125 211 252;
+  --theme-sky-400: 56 189 248;
+  --login-bg: #181b34;
+  --login-input: #10132b;
+  --login-text: #ffffff;
+  --login-secondary: #a1a3b2;
+  --login-muted: #9498ad;
+  --login-border: #454961;
+  --login-accent: #7dd3fc;
+  --login-button: #38bdf8;
+  --login-button-hover: #5ac8fa;
+  --login-button-text: #10132b;
+  --login-hover: #ffffff0d;
+  --login-error-bg: #f871711a;
+  --login-error-text: #fecaca;
+  --login-error-border: #fca5a540;
+  --login-track: #282b40;
+  --login-thumb: #44485e;
+  color-scheme: dark;
+  background-color: var(--login-bg);
+  color: var(--login-text);
+}
+
+:root[data-theme='light'] {
+  --theme-foreground: 16 19 43;
+  --theme-canvas: 245 247 251;
+  --theme-surface: 255 255 255;
+  --theme-raised: 241 245 249;
+  --theme-popover: 255 255 255;
+  --theme-hover: 226 232 240;
+  --theme-input: 255 255 255;
+  --theme-inverse: 16 19 43;
+  --theme-inverse-canvas: 255 255 255;
+  --theme-accent-text: 3 105 161;
+  --theme-danger-text: 159 18 57;
+  --theme-warning-text: 146 64 14;
+  --theme-sky-300: 7 89 133;
+  --theme-sky-400: 3 105 161;
+  --login-bg: #f5f7fb;
+  --login-input: #ffffff;
+  --login-text: #10132b;
+  --login-secondary: #5f667a;
+  --login-muted: #697186;
+  --login-border: #c5cddd;
+  --login-accent: #0369a1;
+  --login-button: #0369a1;
+  --login-button-hover: #075985;
+  --login-button-text: #ffffff;
+  --login-hover: #10132b0a;
+  --login-error-bg: #fff1f2;
+  --login-error-text: #9f1239;
+  --login-error-border: #fda4af;
+  --login-track: #dbe2ee;
+  --login-thumb: #ffffff;
+  color-scheme: light;
+}
+
+body {
+  background-color: rgb(var(--theme-canvas));
+  color: rgb(var(--theme-foreground));
+}
+/* Accent backgrounds retain their original colors. Only light-mode text changes. */
+:root[data-theme='light'] :is(.text-sky-100, .text-sky-200, .text-sky-300) {
+  color: #0369a1;
+}
+:root[data-theme='light'] :is(.text-red-100, .text-red-200, .text-red-300) {
+  color: #9f1239;
+}
+:root[data-theme='light'] :where(
+  .text-foreground\/25, .text-foreground\/30, .text-foreground\/35,
+  .text-foreground\/40, .text-foreground\/45, .text-foreground\/50,
+  .text-foreground\/55
+) {
+  color: #596579;
+}
+:root[data-theme='light'] :where(
+  .text-foreground\/60, .text-foreground\/65, .text-foreground\/70,
+  .text-foreground\/75
+) {
+  color: #465267;
+}
+:root[data-theme='light'] :is(
+  .text-red-100\/55, .text-red-100\/60,
+  .text-red-200\/60, .text-red-200\/70
+) {
+  color: #9f1239;
+}
+:root[data-theme='light'] :is(.border-red-300\/20, .border-red-300\/25) {
+  border-color: #e3a0af;
+}
+:root[data-theme='light'] :is(
+  .placeholder\:text-foreground\/35, .placeholder\:text-foreground\/40,
+  .placeholder\:text-foreground\/45
+)::placeholder {
+  color: #657186;
+  opacity: 1;
+}
+:root[data-theme='light'] .text-amber-300\/80 { color: #92400e; }
+/* Give neutral outlines enough contrast against white cards in light mode. */
+:root[data-theme='light'] :where(
+  .border-foreground\/5,
+  .border-foreground\/10,
+  .border-foreground\/12,
+  .border-foreground\/15,
+  .border-foreground\/20,
+  .border-foreground\/25
+):not(:focus-within):not([class*='hover:border-']:hover) {
+  border-color: #9eacc0;
+}
+:root[data-theme='light'] :where(.divide-foreground\/10, .divide-foreground\/\[0\.08\]) > :not([hidden]) ~ :not([hidden]) {
+  border-color: #b0bdce;
+}
+:root[data-theme='light'] :is(.hover\:text-sky-200, .hover\:text-sky-300):hover {
+  color: #075985;
+}
+input, textarea, select { caret-color: currentColor; }
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: rgb(var(--theme-foreground));
+  -webkit-box-shadow: 0 0 0 1000px rgb(var(--theme-input)) inset;
+}
+.login-theme {
+  background-color: var(--login-bg);
+  color: var(--login-text);
+}
+.login-secondary { color: var(--login-secondary); }
+.login-muted { color: var(--login-muted); }
+.login-accent { color: var(--login-accent); }
+.login-divider { border-color: var(--login-border); }
+.login-input {
+  background-color: var(--login-input);
+  color: var(--login-text);
+  caret-color: var(--login-text);
+  border-color: var(--login-border);
+}
+.login-input::placeholder { color: var(--login-muted); opacity: 1; }
+.login-input:focus {
+  border-color: var(--login-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--login-accent) 25%, transparent);
+}
+.login-input:-webkit-autofill,
+.login-input:-webkit-autofill:hover,
+.login-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--login-text);
+  -webkit-box-shadow: 0 0 0 1000px var(--login-input) inset;
+  caret-color: var(--login-text);
+}
+.login-error {
+  background-color: var(--login-error-bg);
+  color: var(--login-error-text);
+  border-color: var(--login-error-border);
+}
+.login-submit {
+  background-color: var(--login-button);
+  color: var(--login-button-text);
+}
+.login-submit:hover { background-color: var(--login-button-hover); }
+.login-theme .login-language-toggle {
+  border-color: var(--login-border);
+  color: var(--login-secondary);
+}
+.login-theme .login-language-toggle:hover {
+  background-color: var(--login-hover);
+  color: var(--login-text);
+}
+.login-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  width: 72px;
+  height: 40px;
+  padding: 3px;
+  border: 1px solid var(--login-border);
+  border-radius: 9999px;
+  background: var(--login-track);
+}
+.login-theme-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--login-thumb);
+  color: var(--login-text);
+  box-shadow: 0 2px 5px #00000026;
+  transform: translateX(32px);
+  transition: transform 200ms ease;
+}
+.login-theme-thumb svg { width: 22px; height: 22px; }
+:root[data-theme='light'] .login-theme-thumb { transform: translateX(0); }
+.login-theme-toggle:focus-visible,
+.login-submit:focus-visible {
+  outline: 2px solid var(--login-accent);
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-theme-thumb { transition: none; }
+}
+
 @keyframes seed-page-enter {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }

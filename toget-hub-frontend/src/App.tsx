@@ -1,5 +1,6 @@
 import AppRouter from '@/routes/AppRouter';
+import { ThemeProvider } from '@/components/common/ThemeProvider';
 
 export default function App() {
-  return <AppRouter />;
+  return <ThemeProvider><AppRouter /></ThemeProvider>;
 }

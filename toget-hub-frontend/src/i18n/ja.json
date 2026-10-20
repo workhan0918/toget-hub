@@ -1,5 +1,8 @@
 {
   "common": {
+    "lightThemeSwitch": "ライトモード",
+    "switchToLight": "ライトモードに切り替え",
+    "switchToDark": "ダークモードに切り替え",
     "languageToggle": "한국어",
     "languageToggleLabel": "韓国語で表示",
     "home": "ホームへ",
