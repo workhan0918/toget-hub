@@ -5,6 +5,7 @@ import axiosInstance from '@/api/axiosInstance';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { logout } from '@/features/auth/authSlice';
 import type { User } from '@/types';
+import { Trans, useTranslation } from 'react-i18next';
 
 interface InviteResult {
   workspaceId: number;
@@ -13,6 +14,7 @@ interface InviteResult {
 }
 
 export default function InviteAcceptPage() {
+  const { t } = useTranslation();
   const { token } = useParams();
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const dispatch = useAppDispatch();
@@ -34,7 +36,7 @@ export default function InviteAcceptPage() {
         setResult(data);
       } catch (requestError) {
         if (axios.isAxiosError<{ message?: string }>(requestError)) {
-          setError(requestError.response?.data?.message ?? '초대를 수락하지 못했습니다.');
+          setError(requestError.response?.data?.message ?? t('invite.acceptFailed'));
           if (requestError.response?.status === 403) {
             setWrongAccount(true);
             try {
@@ -45,7 +47,7 @@ export default function InviteAcceptPage() {
             }
           }
         } else {
-          setError('초대를 수락하지 못했습니다.');
+          setError(t('invite.acceptFailed'));
         }
       }
     })();
@@ -67,29 +69,29 @@ export default function InviteAcceptPage() {
         <img src="/brand/togethub-logo.svg" alt="toget'hub" className="mx-auto h-auto w-44" />
         {!result && !error && <>
           <div className="mx-auto mt-8 h-10 w-10 animate-pulse rounded-full bg-sky-400/20" />
-          <h1 className="mt-5 text-xl font-semibold">초대를 확인하고 있어요</h1>
-          <p className="mt-2 text-sm text-white/45">잠시만 기다려 주세요.</p>
+          <h1 className="mt-5 text-xl font-semibold">{t('invite.checking')}</h1>
+          <p className="mt-2 text-sm text-white/45">{t('invite.wait')}</p>
         </>}
         {result && <>
           <span className="mx-auto mt-8 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-400/10 text-2xl text-emerald-300">✓</span>
-          <h1 className="mt-5 text-2xl font-semibold">워크스페이스에 참여했습니다</h1>
-          <p className="mt-2 text-sm text-white/50">{result.workspaceName}에서 팀원들과 작업을 시작해보세요.</p>
-          <Link to={`/workspaces/${result.workspaceId}`} className="mt-7 flex h-11 items-center justify-center rounded-xl bg-sky-400 text-sm font-semibold text-[#10132b] hover:bg-sky-300">워크스페이스 열기</Link>
+          <h1 className="mt-5 text-2xl font-semibold">{t('invite.joined')}</h1>
+          <p className="mt-2 text-sm text-white/50">{t('invite.joinedDesc', { name: result.workspaceName })}</p>
+          <Link to={`/workspaces/${result.workspaceId}`} className="mt-7 flex h-11 items-center justify-center rounded-xl bg-sky-400 text-sm font-semibold text-[#10132b] hover:bg-sky-300">{t('invite.openWorkspace')}</Link>
         </>}
         {error && <>
           <span className="mx-auto mt-8 flex h-14 w-14 items-center justify-center rounded-full bg-red-400/10 text-2xl text-red-200">!</span>
-          <h1 className="mt-5 text-2xl font-semibold">초대를 처리하지 못했습니다</h1>
+          <h1 className="mt-5 text-2xl font-semibold">{t('invite.failedTitle')}</h1>
           <p className="mt-2 text-sm text-red-200/70">{error}</p>
           {wrongAccount && <>
             <p className="mt-4 text-sm leading-6 text-white/55">
-              {currentEmail ? <>현재 로그인한 계정은 <span className="font-medium text-white/85">{currentEmail}</span>입니다. </> : null}
-              메일을 받은 계정으로 로그인해 다시 수락해 주세요.
+              {currentEmail ? <Trans i18nKey="invite.currentAccount" values={{ email: currentEmail }} components={{ b: <span className="font-medium text-white/85" /> }} /> : null}
+              {t('invite.loginWithInvited')}
             </p>
             <button type="button" onClick={() => void switchAccount()} disabled={isSwitching} className="mt-7 flex h-11 w-full items-center justify-center rounded-xl bg-sky-400 text-sm font-semibold text-[#10132b] transition hover:bg-sky-300 disabled:opacity-50">
-              {isSwitching ? '계정 전환 중...' : '다른 계정으로 로그인'}
+              {isSwitching ? t('invite.switching') : t('invite.switchAccount')}
             </button>
           </>}
-          <Link to="/dashboard" className="mt-3 flex h-11 items-center justify-center rounded-xl border border-white/15 text-sm font-semibold text-white/75 hover:bg-white/5">홈으로 이동</Link>
+          <Link to="/dashboard" className="mt-3 flex h-11 items-center justify-center rounded-xl border border-white/15 text-sm font-semibold text-white/75 hover:bg-white/5">{t('common.goHome')}</Link>
         </>}
       </section>
     </main>

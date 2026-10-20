@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import axios from 'axios';
 import axiosInstance from '@/api/axiosInstance';
 import type { LabelColor, ProjectLabel, ProjectMember, ProjectStatus, ProjectTask, TaskDetail } from '@/types/project';
+import { useTranslation } from 'react-i18next';
 
 const LABEL_COLORS: Array<{ value: LabelColor; hex: string }> = [
   { value: 'BLUE', hex: '#3B82F6' }, { value: 'GREEN', hex: '#22C55E' },
@@ -27,6 +28,7 @@ function getMessage(error: unknown, fallback: string) {
 }
 
 export default function TaskInfoDialog({ projectId, task, members, statuses, onClose, onUpdated, onLabelsChanged }: TaskInfoDialogProps) {
+  const { t } = useTranslation();
   const [labels, setLabels] = useState<ProjectLabel[]>([]);
   const [selectedLabelIds, setSelectedLabelIds] = useState<Set<number>>(new Set((task.labels ?? []).map((label) => label.id)));
   const [newLabelName, setNewLabelName] = useState('');
@@ -65,14 +67,14 @@ export default function TaskInfoDialog({ projectId, task, members, statuses, onC
         setDueDate(data.dueDate ?? '');
         setIsReady(true);
       } catch (requestError) {
-        if (!cancelled) setError(getMessage(requestError, '태스크와 라벨 정보를 불러오지 못했습니다.'));
+        if (!cancelled) setError(getMessage(requestError, t('taskInfo.loadFailed')));
       } finally {
         if (!cancelled) setIsLoading(false);
       }
     };
     void load();
     return () => { cancelled = true; };
-  }, [projectId, task.id]);
+  }, [projectId, task.id, t]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
@@ -98,7 +100,7 @@ export default function TaskInfoDialog({ projectId, task, members, statuses, onC
       onLabelsChanged?.(nextLabels);
       setSelectedLabelIds((current) => new Set(current).add(data.id));
       setNewLabelName(''); setIsAddingLabel(false);
-    } catch (requestError) { setError(getMessage(requestError, '라벨을 만들지 못했습니다.')); }
+    } catch (requestError) { setError(getMessage(requestError, t('taskInfo.labelCreateFailed'))); }
     finally { setIsMutatingLabel(false); }
   };
 
@@ -113,12 +115,12 @@ export default function TaskInfoDialog({ projectId, task, members, statuses, onC
       setLabels(nextLabels);
       onLabelsChanged?.(nextLabels);
       setEditingLabelId(null);
-    } catch (requestError) { setError(getMessage(requestError, '라벨을 수정하지 못했습니다.')); }
+    } catch (requestError) { setError(getMessage(requestError, t('taskInfo.labelUpdateFailed'))); }
     finally { setIsMutatingLabel(false); }
   };
 
   const deleteLabel = async (label: ProjectLabel) => {
-    if (isMutatingLabel || !window.confirm(`“${label.name}” 라벨을 삭제할까요? 모든 태스크에서 제거됩니다.`)) return;
+    if (isMutatingLabel || !window.confirm(t('task.labelDeleteConfirm', { name: label.name }))) return;
     setIsMutatingLabel(true); setError(null);
     try {
       await axiosInstance.delete(`/projects/${projectId}/labels/${label.id}`);
@@ -127,7 +129,7 @@ export default function TaskInfoDialog({ projectId, task, members, statuses, onC
       onLabelsChanged?.(nextLabels);
       setSelectedLabelIds((current) => { const next = new Set(current); next.delete(label.id); return next; });
       if (editingLabelId === label.id) setEditingLabelId(null);
-    } catch (requestError) { setError(getMessage(requestError, '라벨을 삭제하지 못했습니다.')); }
+    } catch (requestError) { setError(getMessage(requestError, t('taskInfo.labelDeleteFailed'))); }
     finally { setIsMutatingLabel(false); }
   };
 
@@ -145,37 +147,37 @@ export default function TaskInfoDialog({ projectId, task, members, statuses, onC
       onClose();
     } catch (requestError) {
       setError(axios.isAxiosError<{ message?: string }>(requestError)
-        ? requestError.response?.data?.message ?? '태스크를 수정하지 못했습니다.'
-        : '태스크를 수정하지 못했습니다.');
+        ? requestError.response?.data?.message ?? t('task.updateFailed')
+        : t('task.updateFailed'));
     } finally { setIsSaving(false); }
   };
 
   return <div className="fixed inset-0 z-[120] flex items-center justify-center bg-transparent p-4 backdrop-blur-[2px] backdrop-contrast-75" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section role="dialog" aria-modal="true" aria-labelledby="task-info-title" className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#1b1e3a] shadow-2xl shadow-black/50">
-      <header className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6"><div className="min-w-0"><p className="text-xs font-semibold tracking-wide text-sky-300">TASK INFORMATION</p><h2 id="task-info-title" className="mt-1 truncate text-lg font-semibold">태스크 정보</h2></div><button type="button" onClick={onClose} aria-label="태스크 정보 팝업 닫기" className="rounded-lg px-2 py-1 text-xl leading-none text-white/45 transition hover:bg-white/10 hover:text-white">×</button></header>
+      <header className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6"><div className="min-w-0"><p className="text-xs font-semibold tracking-wide text-sky-300">TASK INFORMATION</p><h2 id="task-info-title" className="mt-1 truncate text-lg font-semibold">{t('taskInfo.title')}</h2></div><button type="button" onClick={onClose} aria-label={t('taskInfo.close')} className="rounded-lg px-2 py-1 text-xl leading-none text-white/45 transition hover:bg-white/10 hover:text-white">×</button></header>
       <form onSubmit={(event) => void save(event)} className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
         {error && <p role="alert" className="mb-4 rounded-lg border border-red-300/20 bg-red-400/10 px-3 py-2 text-sm text-red-200">{error}</p>}
-        {isLoading ? <p className="py-12 text-center text-sm text-white/45">태스크 정보를 불러오는 중...</p> : !isReady ? <p className="py-12 text-center text-sm text-white/45">정보를 불러온 뒤 수정할 수 있습니다. 팝업을 다시 열어주세요.</p> : <div className="space-y-4">
-          <label className="block"><span className="mb-1.5 block text-xs font-medium text-white/55">태스크 제목</span><input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} maxLength={300} required className="h-11 w-full rounded-xl border border-white/10 bg-[#15172d] px-3 text-sm text-white outline-none focus:border-sky-300/40" /></label>
-          <label className="block"><span className="mb-1.5 block text-xs font-medium text-white/55">설명</span><textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={4} className="w-full resize-y rounded-xl border border-white/10 bg-[#15172d] px-3 py-2.5 text-sm leading-6 text-white outline-none focus:border-sky-300/40" placeholder="태스크 설명" /></label>
+        {isLoading ? <p className="py-12 text-center text-sm text-white/45">{t('taskInfo.loading')}</p> : !isReady ? <p className="py-12 text-center text-sm text-white/45">{t('taskInfo.notReady')}</p> : <div className="space-y-4">
+          <label className="block"><span className="mb-1.5 block text-xs font-medium text-white/55">{t('taskInfo.taskTitle')}</span><input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} maxLength={300} required className="h-11 w-full rounded-xl border border-white/10 bg-[#15172d] px-3 text-sm text-white outline-none focus:border-sky-300/40" /></label>
+          <label className="block"><span className="mb-1.5 block text-xs font-medium text-white/55">{t('common.description')}</span><textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={4} className="w-full resize-y rounded-xl border border-white/10 bg-[#15172d] px-3 py-2.5 text-sm leading-6 text-white outline-none focus:border-sky-300/40" placeholder={t('taskInfo.descPlaceholder')} /></label>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block"><span className="mb-1.5 block text-xs font-medium text-white/55">담당자</span><select value={assigneeId} onChange={(event) => setAssigneeId(event.target.value)} className="h-11 w-full rounded-xl border border-white/10 bg-[#15172d] px-3 text-sm text-white outline-none focus:border-sky-300/40"><option className="bg-[#202440] text-white" value="">미배정</option>{members.map((member) => <option className="bg-[#202440] text-white" key={member.userId} value={member.userId}>{member.name}</option>)}</select></label>
-            <label className="block"><span className="mb-1.5 block text-xs font-medium text-white/55">상태</span><select value={statusId} onChange={(event) => setStatusId(event.target.value)} className="h-11 w-full rounded-xl border border-white/10 bg-[#15172d] px-3 text-sm text-white outline-none focus:border-sky-300/40">{statuses.map((status) => <option className="bg-[#202440] text-white" key={status.id} value={status.id}>{status.name}</option>)}</select></label>
-            <label className="block sm:col-span-2"><span className="mb-1.5 block text-xs font-medium text-white/55">마감일</span><input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="h-11 w-full rounded-xl border border-white/10 bg-[#15172d] px-3 text-sm text-white outline-none focus:border-sky-300/40" /></label>
+            <label className="block"><span className="mb-1.5 block text-xs font-medium text-white/55">{t('common.assignee')}</span><select value={assigneeId} onChange={(event) => setAssigneeId(event.target.value)} className="h-11 w-full rounded-xl border border-white/10 bg-[#15172d] px-3 text-sm text-white outline-none focus:border-sky-300/40"><option className="bg-[#202440] text-white" value="">{t('common.unassigned')}</option>{members.map((member) => <option className="bg-[#202440] text-white" key={member.userId} value={member.userId}>{member.name}</option>)}</select></label>
+            <label className="block"><span className="mb-1.5 block text-xs font-medium text-white/55">{t('common.status')}</span><select value={statusId} onChange={(event) => setStatusId(event.target.value)} className="h-11 w-full rounded-xl border border-white/10 bg-[#15172d] px-3 text-sm text-white outline-none focus:border-sky-300/40">{statuses.map((status) => <option className="bg-[#202440] text-white" key={status.id} value={status.id}>{status.name}</option>)}</select></label>
+            <label className="block sm:col-span-2"><span className="mb-1.5 block text-xs font-medium text-white/55">{t('common.dueDate')}</span><input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="h-11 w-full rounded-xl border border-white/10 bg-[#15172d] px-3 text-sm text-white outline-none focus:border-sky-300/40" /></label>
           </div>
           <div className="border-t border-white/10 pt-4">
-            <div className="flex items-center justify-between gap-3"><p className="text-xs font-medium text-white/55">라벨</p><button type="button" onClick={() => setIsAddingLabel((current) => !current)} className="rounded-lg px-2 py-1 text-xs font-semibold text-sky-200 hover:bg-sky-300/10">+ 라벨 추가</button></div>
-            <div className="mt-2 space-y-1.5">{labels.length === 0 ? <p className="rounded-lg border border-dashed border-white/10 px-3 py-3 text-xs text-white/40">등록된 라벨이 없습니다.</p> : labels.map((label) => <div key={label.id} className="rounded-lg border border-white/10 bg-[#15172d]/70 p-2.5">
+            <div className="flex items-center justify-between gap-3"><p className="text-xs font-medium text-white/55">{t('task.labels')}</p><button type="button" onClick={() => setIsAddingLabel((current) => !current)} className="rounded-lg px-2 py-1 text-xs font-semibold text-sky-200 hover:bg-sky-300/10">{t('task.addLabel')}</button></div>
+            <div className="mt-2 space-y-1.5">{labels.length === 0 ? <p className="rounded-lg border border-dashed border-white/10 px-3 py-3 text-xs text-white/40">{t('taskInfo.noLabels')}</p> : labels.map((label) => <div key={label.id} className="rounded-lg border border-white/10 bg-[#15172d]/70 p-2.5">
               {editingLabelId === label.id ? <div className="space-y-2">
-                <input aria-label="라벨 이름 수정" value={editingLabelName} onChange={(event) => setEditingLabelName(event.target.value)} maxLength={50} className="h-9 w-full rounded-lg border border-white/10 bg-[#1b1e3a] px-2.5 text-xs text-white outline-none focus:border-sky-300/40" />
-                <div className="flex flex-wrap gap-1.5">{LABEL_COLORS.map((color) => <button key={color.value} type="button" aria-label={`${color.value} 색상`} aria-pressed={editingLabelColor === color.value} onClick={() => setEditingLabelColor(color.value)} className={`h-6 w-6 rounded-full border-2 ${editingLabelColor === color.value ? 'border-white ring-1 ring-white/40' : 'border-transparent'}`} style={{ backgroundColor: color.hex }} />)}</div>
-                <div className="flex justify-end gap-2"><button type="button" onClick={() => setEditingLabelId(null)} className="px-2 py-1 text-xs text-white/50">취소</button><button type="button" disabled={isMutatingLabel || !editingLabelName.trim()} onClick={() => void updateLabel(label)} className="rounded-md bg-sky-400 px-2.5 py-1 text-xs font-semibold text-[#10132b] disabled:opacity-40">저장</button></div>
-              </div> : <div className="flex items-center gap-2"><label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-xs"><input type="checkbox" checked={selectedLabelIds.has(label.id)} onChange={() => toggleLabel(label.id)} className="h-4 w-4 accent-sky-400" /><span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: label.colorHex }} /><span className="truncate text-white/80">{label.name}</span></label><button type="button" onClick={() => { setEditingLabelId(label.id); setEditingLabelName(label.name); setEditingLabelColor(label.color); }} className="px-1.5 py-1 text-xs text-white/45 hover:text-white">수정</button><button type="button" disabled={isMutatingLabel} onClick={() => void deleteLabel(label)} className="px-1.5 py-1 text-xs text-red-200/70 hover:text-red-200 disabled:opacity-40">삭제</button></div>}
+                <input aria-label={t('task.editLabelName')} value={editingLabelName} onChange={(event) => setEditingLabelName(event.target.value)} maxLength={50} className="h-9 w-full rounded-lg border border-white/10 bg-[#1b1e3a] px-2.5 text-xs text-white outline-none focus:border-sky-300/40" />
+                <div className="flex flex-wrap gap-1.5">{LABEL_COLORS.map((color) => <button key={color.value} type="button" aria-label={t('common.colorAria', { color: color.value })} aria-pressed={editingLabelColor === color.value} onClick={() => setEditingLabelColor(color.value)} className={`h-6 w-6 rounded-full border-2 ${editingLabelColor === color.value ? 'border-white ring-1 ring-white/40' : 'border-transparent'}`} style={{ backgroundColor: color.hex }} />)}</div>
+                <div className="flex justify-end gap-2"><button type="button" onClick={() => setEditingLabelId(null)} className="px-2 py-1 text-xs text-white/50">{t('common.cancel')}</button><button type="button" disabled={isMutatingLabel || !editingLabelName.trim()} onClick={() => void updateLabel(label)} className="rounded-md bg-sky-400 px-2.5 py-1 text-xs font-semibold text-[#10132b] disabled:opacity-40">{t('common.save')}</button></div>
+              </div> : <div className="flex items-center gap-2"><label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-xs"><input type="checkbox" checked={selectedLabelIds.has(label.id)} onChange={() => toggleLabel(label.id)} className="h-4 w-4 accent-sky-400" /><span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: label.colorHex }} /><span className="truncate text-white/80">{label.name}</span></label><button type="button" onClick={() => { setEditingLabelId(label.id); setEditingLabelName(label.name); setEditingLabelColor(label.color); }} className="px-1.5 py-1 text-xs text-white/45 hover:text-white">{t('common.edit')}</button><button type="button" disabled={isMutatingLabel} onClick={() => void deleteLabel(label)} className="px-1.5 py-1 text-xs text-red-200/70 hover:text-red-200 disabled:opacity-40">{t('common.delete')}</button></div>}
             </div>)}</div>
-            {isAddingLabel && <div className="mt-3 space-y-2 rounded-xl border border-sky-300/15 bg-[#15172d] p-3"><input aria-label="새 라벨 이름" value={newLabelName} onChange={(event) => setNewLabelName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void createLabel(); } }} maxLength={50} placeholder="라벨 이름" className="h-9 w-full rounded-lg border border-white/10 bg-[#1b1e3a] px-2.5 text-xs text-white outline-none placeholder:text-white/35 focus:border-sky-300/40" /><div className="flex flex-wrap gap-1.5">{LABEL_COLORS.map((color) => <button key={color.value} type="button" aria-label={`${color.value} 색상`} aria-pressed={newLabelColor === color.value} onClick={() => setNewLabelColor(color.value)} className={`h-6 w-6 rounded-full border-2 ${newLabelColor === color.value ? 'border-white ring-1 ring-white/40' : 'border-transparent'}`} style={{ backgroundColor: color.hex }} />)}</div><div className="flex justify-end"><button type="button" disabled={!newLabelName.trim() || isMutatingLabel} onClick={() => void createLabel()} className="rounded-md bg-sky-400 px-3 py-1.5 text-xs font-semibold text-[#10132b] disabled:opacity-40">라벨 만들기</button></div></div>}
+            {isAddingLabel && <div className="mt-3 space-y-2 rounded-xl border border-sky-300/15 bg-[#15172d] p-3"><input aria-label={t('task.newLabelName')} value={newLabelName} onChange={(event) => setNewLabelName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void createLabel(); } }} maxLength={50} placeholder={t('task.labelNamePlaceholder')} className="h-9 w-full rounded-lg border border-white/10 bg-[#1b1e3a] px-2.5 text-xs text-white outline-none placeholder:text-white/35 focus:border-sky-300/40" /><div className="flex flex-wrap gap-1.5">{LABEL_COLORS.map((color) => <button key={color.value} type="button" aria-label={t('common.colorAria', { color: color.value })} aria-pressed={newLabelColor === color.value} onClick={() => setNewLabelColor(color.value)} className={`h-6 w-6 rounded-full border-2 ${newLabelColor === color.value ? 'border-white ring-1 ring-white/40' : 'border-transparent'}`} style={{ backgroundColor: color.hex }} />)}</div><div className="flex justify-end"><button type="button" disabled={!newLabelName.trim() || isMutatingLabel} onClick={() => void createLabel()} className="rounded-md bg-sky-400 px-3 py-1.5 text-xs font-semibold text-[#10132b] disabled:opacity-40">{t('taskInfo.createLabel')}</button></div></div>}
           </div>
         </div>}
-        <footer className="mt-6 flex justify-end gap-2 border-t border-white/10 pt-4"><button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-white/55 transition hover:bg-white/5 hover:text-white">닫기</button><button type="submit" disabled={!isReady || isSaving || isMutatingLabel || !title.trim()} className="rounded-lg bg-sky-400 px-4 py-2 text-sm font-semibold text-[#10132b] transition hover:bg-sky-300 disabled:cursor-not-allowed disabled:opacity-40">{isSaving ? '저장 중…' : '변경 저장'}</button></footer>
+        <footer className="mt-6 flex justify-end gap-2 border-t border-white/10 pt-4"><button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-white/55 transition hover:bg-white/5 hover:text-white">{t('common.close')}</button><button type="submit" disabled={!isReady || isSaving || isMutatingLabel || !title.trim()} className="rounded-lg bg-sky-400 px-4 py-2 text-sm font-semibold text-[#10132b] transition hover:bg-sky-300 disabled:cursor-not-allowed disabled:opacity-40">{isSaving ? t('common.saving') : t('taskInfo.saveChanges')}</button></footer>
       </form>
     </section>
   </div>;
