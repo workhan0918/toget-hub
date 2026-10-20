@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import axios from 'axios';
 import axiosInstance from '@/api/axiosInstance';
 import type { ProjectTask } from '@/types/project';
+import { useTranslation } from 'react-i18next';
 
 interface TaskDueDatePopoverProps {
   projectId: number;
@@ -13,6 +14,7 @@ interface TaskDueDatePopoverProps {
 }
 
 export default function TaskDueDatePopover({ projectId, task, anchor, onClose, onUpdated }: TaskDueDatePopoverProps) {
+  const { t } = useTranslation();
   const popupRef = useRef<HTMLFormElement | null>(null);
   const [dueDate, setDueDate] = useState(task.dueDate ?? '');
   const [position, setPosition] = useState({ top: 0, left: 0 });
@@ -61,15 +63,15 @@ export default function TaskDueDatePopover({ projectId, task, anchor, onClose, o
       onClose();
     } catch (requestError) {
       setError(axios.isAxiosError<{ message?: string }>(requestError)
-        ? requestError.response?.data?.message ?? '마감일을 저장하지 못했습니다.'
-        : '마감일을 저장하지 못했습니다.');
+        ? requestError.response?.data?.message ?? t('taskDueDate.saveFailed')
+        : t('taskDueDate.saveFailed'));
     } finally { setIsSaving(false); }
   };
 
   return createPortal(<form ref={popupRef} onSubmit={(event) => void save(event)} className="fixed z-[110] w-[min(280px,calc(100vw-24px))] rounded-xl border border-white/15 bg-[#202440] p-3.5 text-white shadow-2xl shadow-black/50" style={{ top: position.top, left: position.left }}>
-    <div className="flex items-center justify-between"><p className="text-xs font-semibold text-white/75">마감일 변경</p><button type="button" onClick={onClose} aria-label="마감일 팝업 닫기" className="rounded px-1 text-lg leading-none text-white/40 hover:bg-white/10 hover:text-white">×</button></div>
-    <label className="mt-3 block"><span className="sr-only">마감 날짜</span><input autoFocus type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="h-10 w-full rounded-lg border border-white/10 bg-[#15172d] px-2.5 text-sm text-white outline-none [color-scheme:dark] focus:border-sky-300/50" /></label>
+    <div className="flex items-center justify-between"><p className="text-xs font-semibold text-white/75">{t('taskDueDate.title')}</p><button type="button" onClick={onClose} aria-label={t('taskDueDate.close')} className="rounded px-1 text-lg leading-none text-white/40 hover:bg-white/10 hover:text-white">×</button></div>
+    <label className="mt-3 block"><span className="sr-only">{t('taskDueDate.dateLabel')}</span><input autoFocus type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="h-10 w-full rounded-lg border border-white/10 bg-[#15172d] px-2.5 text-sm text-white outline-none [color-scheme:dark] focus:border-sky-300/50" /></label>
     {error && <p role="alert" className="mt-2 text-xs text-red-200">{error}</p>}
-    <div className="mt-3 flex items-center justify-between"><button type="button" onClick={() => setDueDate('')} className="rounded-md px-2 py-1.5 text-xs text-white/45 hover:bg-white/5 hover:text-white">날짜 지우기</button><div className="flex gap-1.5"><button type="button" onClick={onClose} className="rounded-md px-2.5 py-1.5 text-xs text-white/50 hover:bg-white/5">취소</button><button type="submit" disabled={isSaving} className="rounded-md bg-sky-400 px-3 py-1.5 text-xs font-semibold text-[#10132b] hover:bg-sky-300 disabled:opacity-50">{isSaving ? '저장 중…' : '저장'}</button></div></div>
+    <div className="mt-3 flex items-center justify-between"><button type="button" onClick={() => setDueDate('')} className="rounded-md px-2 py-1.5 text-xs text-white/45 hover:bg-white/5 hover:text-white">{t('taskDueDate.clear')}</button><div className="flex gap-1.5"><button type="button" onClick={onClose} className="rounded-md px-2.5 py-1.5 text-xs text-white/50 hover:bg-white/5">{t('common.cancel')}</button><button type="submit" disabled={isSaving} className="rounded-md bg-sky-400 px-3 py-1.5 text-xs font-semibold text-[#10132b] hover:bg-sky-300 disabled:opacity-50">{isSaving ? t('common.saving') : t('common.save')}</button></div></div>
   </form>, document.body);
 }

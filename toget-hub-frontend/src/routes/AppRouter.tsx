@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from '@/routes/ProtectedRoute';
 import AppErrorBoundary from '@/routes/AppErrorBoundary';
 import ErrorPage from '@/pages/ErrorPage';
+import { useTranslation } from 'react-i18next';
 
 const LoginPage = lazy(() => import('@/pages/LoginPage'));
 const SignupPage = lazy(() => import('@/pages/SignupPage'));
@@ -19,10 +20,11 @@ const InviteAcceptPage = lazy(() => import('@/pages/InviteAcceptPage'));
 
 // 화면목록 문서 기준 라우트. 실제 경로명은 문서와 대조해 확정 필요.
 export default function AppRouter() {
+  const { t } = useTranslation();
   return (
     <BrowserRouter>
       <AppErrorBoundary>
-      <Suspense fallback={<main className="min-h-screen bg-[#181b34] p-10 text-center text-sm text-white/55">화면을 불러오는 중...</main>}>
+      <Suspense fallback={<main className="min-h-screen bg-[#181b34] p-10 text-center text-sm text-white/55">{t('common.loadingScreen')}</main>}>
       <Routes>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/login" element={<LoginPage />} />

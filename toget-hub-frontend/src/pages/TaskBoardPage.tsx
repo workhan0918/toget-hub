@@ -6,10 +6,12 @@ import ProjectShell from '@/components/project/ProjectShell';
 import TaskCreatePanel from '@/components/project/TaskCreatePanel';
 import TaskInfoDialog from '@/components/project/TaskInfoDialog';
 import type { ProjectDetail, ProjectMember, ProjectStatus, ProjectTask } from '@/types/project';
+import { useTranslation } from 'react-i18next';
 
 const TASK_DRAG_TYPE = 'application/x-togethub-task-id';
 
 export default function TaskBoardPage() {
+  const { t } = useTranslation();
   const { projectId } = useParams();
   const navigate = useNavigate();
   const id = Number(projectId);
@@ -45,13 +47,13 @@ export default function TaskBoardPage() {
     } catch (requestError) {
       setError(
         axios.isAxiosError<{ message?: string }>(requestError)
-          ? requestError.response?.data?.message ?? '칸반 보드를 불러오지 못했습니다.'
-          : '칸반 보드를 불러오지 못했습니다.',
+          ? requestError.response?.data?.message ?? t('taskBoard.loadFailed')
+          : t('taskBoard.loadFailed'),
       );
     } finally {
       setIsLoading(false);
     }
-  }, [id]);
+  }, [id, t]);
 
   useEffect(() => {
     void load();
@@ -117,8 +119,8 @@ export default function TaskBoardPage() {
       setTasks(previousTasks);
       setError(
         axios.isAxiosError<{ message?: string }>(requestError)
-          ? requestError.response?.data?.message ?? '상태를 변경하지 못했습니다.'
-          : '상태를 변경하지 못했습니다.',
+          ? requestError.response?.data?.message ?? t('taskBoard.moveFailed')
+          : t('taskBoard.moveFailed'),
       );
     } finally {
       setMovingTaskId(null);
@@ -141,10 +143,10 @@ export default function TaskBoardPage() {
   };
 
   if (isLoading) {
-    return <main className="min-h-screen bg-[#181b34] p-10 text-center text-white/55">칸반 보드를 불러오는 중...</main>;
+    return <main className="min-h-screen bg-[#181b34] p-10 text-center text-white/55">{t('taskBoard.loading')}</main>;
   }
   if (!project) {
-    return <main className="min-h-screen bg-[#181b34] p-10 text-center text-red-300">{error ?? '프로젝트를 찾을 수 없습니다.'}</main>;
+    return <main className="min-h-screen bg-[#181b34] p-10 text-center text-red-300">{error ?? t('project.notFound')}</main>;
   }
 
   return (
@@ -153,7 +155,7 @@ export default function TaskBoardPage() {
         <div>
           <p className="text-xs font-semibold tracking-wide text-sky-300">KANBAN BOARD</p>
           <h1 className="mt-2 text-3xl font-semibold">{project.name}</h1>
-          <p className="mt-2 text-sm text-white/45">카드를 드래그해 상태를 변경할 수 있습니다.</p>
+          <p className="mt-2 text-sm text-white/45">{t('taskBoard.subtitle')}</p>
         </div>
         <button
           type="button"
@@ -161,23 +163,23 @@ export default function TaskBoardPage() {
           className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-sky-400 px-4 text-sm font-semibold leading-none text-[#10132b] hover:bg-sky-300"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
-          태스크 추가
+          {t('taskBoard.addTask')}
         </button>
       </div>
 
-      <nav aria-label="프로젝트 보기" className="mt-6 flex h-12 items-stretch gap-6 border-b border-white/10 text-sm">
+      <nav aria-label={t('task.viewNav')} className="mt-6 flex h-12 items-stretch gap-6 border-b border-white/10 text-sm">
         <button
           type="button"
           onClick={() => navigate(`/projects/${id}/tableview`)}
           className="flex items-center px-2 leading-5 text-white/45 transition hover:text-white"
         >
-          메인 테이블
+          {t('task.mainTable')}
         </button>
         <span
           aria-current="page"
           className="relative flex items-center px-2 font-semibold leading-5 text-sky-300 after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-sky-300"
         >
-          칸반
+          {t('project.navBoard')}
         </span>
       </nav>
 
@@ -239,7 +241,7 @@ export default function TaskBoardPage() {
                     role="button"
                     tabIndex={0}
                     draggable={movingTaskId === null}
-                    aria-label={`${task.title} 정보 팝업 열기`}
+                    aria-label={t('taskBoard.openInfo', { title: task.title })}
                     onClick={() => openTask(task.id)}
                     onKeyDown={(event) => handleCardKeyDown(event, task.id)}
                     onDragStart={(event) => handleDragStart(event, task.id)}
@@ -253,7 +255,7 @@ export default function TaskBoardPage() {
                   >
                     <p className="font-medium">{task.title}</p>
                     {(task.labels?.length ?? 0) > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1.5" aria-label="태스크 라벨">
+                      <div className="mt-2 flex flex-wrap gap-1.5" aria-label={t('taskBoard.labelsAria')}>
                         {task.labels?.map((label) => (
                           <span
                             key={label.id}
@@ -266,11 +268,11 @@ export default function TaskBoardPage() {
                       </div>
                     )}
                     <p className="mt-2 line-clamp-2 text-xs leading-5 text-white/40">
-                      {task.description || '설명이 없습니다.'}
+                      {task.description || t('taskBoard.noDescription')}
                     </p>
                     <div className="mt-4 flex items-center justify-between text-xs text-white/35">
-                      <span>{task.assigneeId ? memberById.get(task.assigneeId)?.name ?? '알 수 없음' : '미배정'}</span>
-                      <span>{movingTaskId === task.id ? '변경 중...' : task.dueDate ?? '마감일 없음'}</span>
+                      <span>{task.assigneeId ? memberById.get(task.assigneeId)?.name ?? t('taskBoard.unknown') : t('common.unassigned')}</span>
+                      <span>{movingTaskId === task.id ? t('taskBoard.moving') : task.dueDate ?? t('taskBoard.noDueDate')}</span>
                     </div>
                   </article>
                 ))}
@@ -280,7 +282,7 @@ export default function TaskBoardPage() {
                     isDropTarget ? 'border-sky-300/50 text-sky-200' : 'border-white/10 text-white/30'
                   }`}
                   >
-                    {isDropTarget ? '여기에 놓아 상태 변경' : '이 상태의 태스크가 없습니다.'}
+                    {isDropTarget ? t('taskBoard.dropHere') : t('taskBoard.emptyColumn')}
                   </div>
                 )}
               </div>
