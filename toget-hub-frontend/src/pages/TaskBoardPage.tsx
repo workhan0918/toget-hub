@@ -143,10 +143,10 @@ export default function TaskBoardPage() {
   };
 
   if (isLoading) {
-    return <main className="min-h-screen bg-[#181b34] p-10 text-center text-white/55">{t('taskBoard.loading')}</main>;
+    return <main className="min-h-screen bg-canvas p-10 text-center text-foreground/55">{t('taskBoard.loading')}</main>;
   }
   if (!project) {
-    return <main className="min-h-screen bg-[#181b34] p-10 text-center text-red-300">{error ?? t('project.notFound')}</main>;
+    return <main className="min-h-screen bg-canvas p-10 text-center text-red-300">{error ?? t('project.notFound')}</main>;
   }
 
   return (
@@ -155,23 +155,23 @@ export default function TaskBoardPage() {
         <div>
           <p className="text-xs font-semibold tracking-wide text-sky-300">KANBAN BOARD</p>
           <h1 className="mt-2 text-3xl font-semibold">{project.name}</h1>
-          <p className="mt-2 text-sm text-white/45">{t('taskBoard.subtitle')}</p>
+          <p className="mt-2 text-sm text-foreground/45">{t('taskBoard.subtitle')}</p>
         </div>
         <button
           type="button"
           onClick={() => setIsCreateOpen((open) => !open)}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-sky-400 px-4 text-sm font-semibold leading-none text-[#10132b] hover:bg-sky-300"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-sky-400 px-4 text-sm font-semibold leading-none text-inverse hover:bg-sky-300"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
           {t('taskBoard.addTask')}
         </button>
       </div>
 
-      <nav aria-label={t('task.viewNav')} className="mt-6 flex h-12 items-stretch gap-6 border-b border-white/10 text-sm">
+      <nav aria-label={t('task.viewNav')} className="mt-6 flex h-12 items-stretch gap-6 border-b border-foreground/10 text-sm">
         <button
           type="button"
           onClick={() => navigate(`/projects/${id}/tableview`)}
-          className="flex items-center px-2 leading-5 text-white/45 transition hover:text-white"
+          className="flex items-center px-2 leading-5 text-foreground/45 transition hover:text-foreground"
         >
           {t('task.mainTable')}
         </button>
@@ -221,7 +221,7 @@ export default function TaskBoardPage() {
               className={`min-h-[420px] rounded-2xl border p-4 transition-colors ${
                 isDropTarget
                   ? 'border-sky-300/70 bg-sky-400/10'
-                  : 'border-white/10 bg-[#1b1e3a]/75'
+                  : 'border-foreground/10 bg-raised/75'
               }`}
             >
               <header className="mb-4 flex items-center justify-between">
@@ -229,7 +229,7 @@ export default function TaskBoardPage() {
                   <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: status.colorCode }} />
                   <h2 className="font-semibold">{status.name}</h2>
                 </div>
-                <span className="rounded-lg bg-white/5 px-2 py-1 text-xs text-white/45">
+                <span className="rounded-lg bg-foreground/5 px-2 py-1 text-xs text-foreground/45">
                   {columnTasks.length}
                 </span>
               </header>
@@ -246,10 +246,10 @@ export default function TaskBoardPage() {
                     onKeyDown={(event) => handleCardKeyDown(event, task.id)}
                     onDragStart={(event) => handleDragStart(event, task.id)}
                     onDragEnd={clearDragState}
-                    className={`seed-card-enter block cursor-grab rounded-xl border bg-[#15172d] p-4 shadow-lg shadow-black/10 transition active:cursor-grabbing ${
+                    className={`seed-card-enter block cursor-grab rounded-xl border bg-surface p-4 shadow-lg shadow-black/10 transition active:cursor-grabbing ${
                       draggedTaskId === task.id
                         ? 'scale-[0.98] border-sky-300/50 opacity-45'
-                        : 'border-white/10 hover:-translate-y-0.5 hover:border-sky-300/40'
+                        : 'border-foreground/10 hover:-translate-y-0.5 hover:border-sky-300/40'
                     }`}
                     style={{ animationDelay: `${index * 45}ms` }}
                   >
@@ -267,10 +267,10 @@ export default function TaskBoardPage() {
                         ))}
                       </div>
                     )}
-                    <p className="mt-2 line-clamp-2 text-xs leading-5 text-white/40">
+                    <p className="mt-2 line-clamp-2 text-xs leading-5 text-foreground/40">
                       {task.description || t('taskBoard.noDescription')}
                     </p>
-                    <div className="mt-4 flex items-center justify-between text-xs text-white/35">
+                    <div className="mt-4 flex items-center justify-between text-xs text-foreground/35">
                       <span>{task.assigneeId ? memberById.get(task.assigneeId)?.name ?? t('taskBoard.unknown') : t('common.unassigned')}</span>
                       <span>{movingTaskId === task.id ? t('taskBoard.moving') : task.dueDate ?? t('taskBoard.noDueDate')}</span>
                     </div>
@@ -279,7 +279,7 @@ export default function TaskBoardPage() {
 
                 {columnTasks.length === 0 && (
                   <div className={`rounded-xl border border-dashed px-4 py-10 text-center text-xs transition-colors ${
-                    isDropTarget ? 'border-sky-300/50 text-sky-200' : 'border-white/10 text-white/30'
+                    isDropTarget ? 'border-sky-300/50 text-sky-200' : 'border-foreground/10 text-foreground/30'
                   }`}
                   >
                     {isDropTarget ? t('taskBoard.dropHere') : t('taskBoard.emptyColumn')}

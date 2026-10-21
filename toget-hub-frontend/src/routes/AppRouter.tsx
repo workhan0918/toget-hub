@@ -24,7 +24,7 @@ export default function AppRouter() {
   return (
     <BrowserRouter>
       <AppErrorBoundary>
-      <Suspense fallback={<main className="min-h-screen bg-[#181b34] p-10 text-center text-sm text-white/55">{t('common.loadingScreen')}</main>}>
+      <Suspense fallback={<main className="min-h-screen bg-canvas p-10 text-center text-sm text-foreground/55">{t('common.loadingScreen')}</main>}>
       <Routes>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/login" element={<LoginPage />} />
