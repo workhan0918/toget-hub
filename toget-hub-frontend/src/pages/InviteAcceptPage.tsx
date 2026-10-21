@@ -64,34 +64,34 @@ export default function InviteAcceptPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#181b34] px-6 text-white">
-      <section className="seed-page-enter w-full max-w-md rounded-2xl border border-white/10 bg-[#15172d]/80 p-8 text-center shadow-2xl shadow-black/20">
+    <main className="flex min-h-screen items-center justify-center bg-canvas px-6 text-foreground">
+      <section className="seed-page-enter w-full max-w-md rounded-2xl border border-foreground/10 bg-surface/80 p-8 text-center shadow-2xl shadow-black/20">
         <img src="/brand/togethub-logo.svg" alt="toget'hub" className="mx-auto h-auto w-44" />
         {!result && !error && <>
           <div className="mx-auto mt-8 h-10 w-10 animate-pulse rounded-full bg-sky-400/20" />
           <h1 className="mt-5 text-xl font-semibold">{t('invite.checking')}</h1>
-          <p className="mt-2 text-sm text-white/45">{t('invite.wait')}</p>
+          <p className="mt-2 text-sm text-foreground/45">{t('invite.wait')}</p>
         </>}
         {result && <>
           <span className="mx-auto mt-8 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-400/10 text-2xl text-emerald-300">✓</span>
           <h1 className="mt-5 text-2xl font-semibold">{t('invite.joined')}</h1>
-          <p className="mt-2 text-sm text-white/50">{t('invite.joinedDesc', { name: result.workspaceName })}</p>
-          <Link to={`/workspaces/${result.workspaceId}`} className="mt-7 flex h-11 items-center justify-center rounded-xl bg-sky-400 text-sm font-semibold text-[#10132b] hover:bg-sky-300">{t('invite.openWorkspace')}</Link>
+          <p className="mt-2 text-sm text-foreground/50">{t('invite.joinedDesc', { name: result.workspaceName })}</p>
+          <Link to={`/workspaces/${result.workspaceId}`} className="mt-7 flex h-11 items-center justify-center rounded-xl bg-sky-400 text-sm font-semibold text-inverse hover:bg-sky-300">{t('invite.openWorkspace')}</Link>
         </>}
         {error && <>
           <span className="mx-auto mt-8 flex h-14 w-14 items-center justify-center rounded-full bg-red-400/10 text-2xl text-red-200">!</span>
           <h1 className="mt-5 text-2xl font-semibold">{t('invite.failedTitle')}</h1>
           <p className="mt-2 text-sm text-red-200/70">{error}</p>
           {wrongAccount && <>
-            <p className="mt-4 text-sm leading-6 text-white/55">
-              {currentEmail ? <Trans i18nKey="invite.currentAccount" values={{ email: currentEmail }} components={{ b: <span className="font-medium text-white/85" /> }} /> : null}
+            <p className="mt-4 text-sm leading-6 text-foreground/55">
+              {currentEmail ? <Trans i18nKey="invite.currentAccount" values={{ email: currentEmail }} components={{ b: <span className="font-medium text-foreground/85" /> }} /> : null}
               {t('invite.loginWithInvited')}
             </p>
-            <button type="button" onClick={() => void switchAccount()} disabled={isSwitching} className="mt-7 flex h-11 w-full items-center justify-center rounded-xl bg-sky-400 text-sm font-semibold text-[#10132b] transition hover:bg-sky-300 disabled:opacity-50">
+            <button type="button" onClick={() => void switchAccount()} disabled={isSwitching} className="mt-7 flex h-11 w-full items-center justify-center rounded-xl bg-sky-400 text-sm font-semibold text-inverse transition hover:bg-sky-300 disabled:opacity-50">
               {isSwitching ? t('invite.switching') : t('invite.switchAccount')}
             </button>
           </>}
-          <Link to="/dashboard" className="mt-3 flex h-11 items-center justify-center rounded-xl border border-white/15 text-sm font-semibold text-white/75 hover:bg-white/5">{t('common.goHome')}</Link>
+          <Link to="/dashboard" className="mt-3 flex h-11 items-center justify-center rounded-xl border border-foreground/15 text-sm font-semibold text-foreground/75 hover:bg-foreground/5">{t('common.goHome')}</Link>
         </>}
       </section>
     </main>

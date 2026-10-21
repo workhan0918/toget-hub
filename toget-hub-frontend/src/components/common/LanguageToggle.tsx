@@ -10,7 +10,7 @@ export default function LanguageToggle({ className = '' }: { className?: string 
       type="button"
       onClick={() => changeLanguage(next)}
       aria-label={t('common.languageToggleLabel')}
-      className={`rounded-xl border border-white/10 px-3 py-1.5 text-sm text-white/70 transition hover:bg-white/5 hover:text-white focus:outline-none focus:ring-2 focus:ring-sky-300/60 ${className}`}
+      className={`rounded-xl border border-foreground/10 px-3 py-1.5 text-sm text-foreground/70 transition hover:bg-foreground/5 hover:text-foreground focus:outline-none focus:ring-2 focus:ring-sky-300/60 ${className}`}
     >
       {t('common.languageToggle')}
     </button>
