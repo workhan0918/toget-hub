@@ -7,6 +7,7 @@ import TaskCreatePanel from '@/components/project/TaskCreatePanel';
 import TaskInfoDialog from '@/components/project/TaskInfoDialog';
 import type { ProjectDetail, ProjectMember, ProjectStatus, ProjectTask } from '@/types/project';
 import { useTranslation } from 'react-i18next';
+import { statusLabel } from '@/i18n';
 
 const TASK_DRAG_TYPE = 'application/x-togethub-task-id';
 
@@ -227,7 +228,7 @@ export default function TaskBoardPage() {
               <header className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: status.colorCode }} />
-                  <h2 className="font-semibold">{status.name}</h2>
+                  <h2 className="font-semibold">{statusLabel(status.name)}</h2>
                 </div>
                 <span className="rounded-lg bg-foreground/5 px-2 py-1 text-xs text-foreground/45">
                   {columnTasks.length}

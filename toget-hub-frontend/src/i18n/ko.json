@@ -348,5 +348,10 @@
     "loginWithInvited": "메일을 받은 계정으로 로그인해 다시 수락해 주세요.",
     "switching": "계정 전환 중...",
     "switchAccount": "다른 계정으로 로그인"
+  },
+  "statusName": {
+    "todo": "해야할 일",
+    "inProgress": "진행중",
+    "done": "완료"
   }
 }
