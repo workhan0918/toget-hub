@@ -348,5 +348,10 @@
     "loginWithInvited": "招待メールを受け取ったアカウントでログインして、もう一度承認してください。",
     "switching": "アカウントを切り替え中...",
     "switchAccount": "別のアカウントでログイン"
+  },
+  "statusName": {
+    "todo": "未着手",
+    "inProgress": "進行中",
+    "done": "完了"
   }
 }
