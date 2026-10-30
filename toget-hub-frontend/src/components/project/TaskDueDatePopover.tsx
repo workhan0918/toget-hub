@@ -4,6 +4,7 @@ import axios from 'axios';
 import axiosInstance from '@/api/axiosInstance';
 import type { ProjectTask } from '@/types/project';
 import { useTranslation } from 'react-i18next';
+import DateInput from '@/components/common/DateInput';
 
 interface TaskDueDatePopoverProps {
   projectId: number;
@@ -70,7 +71,7 @@ export default function TaskDueDatePopover({ projectId, task, anchor, onClose, o
 
   return createPortal(<form ref={popupRef} onSubmit={(event) => void save(event)} className="fixed z-[110] w-[min(280px,calc(100vw-24px))] rounded-xl border border-foreground/15 bg-popover p-3.5 text-foreground shadow-2xl shadow-black/50" style={{ top: position.top, left: position.left }}>
     <div className="flex items-center justify-between"><p className="text-xs font-semibold text-foreground/75">{t('taskDueDate.title')}</p><button type="button" onClick={onClose} aria-label={t('taskDueDate.close')} className="rounded px-1 text-lg leading-none text-foreground/40 hover:bg-foreground/10 hover:text-foreground">×</button></div>
-    <label className="mt-3 block"><span className="sr-only">{t('taskDueDate.dateLabel')}</span><input autoFocus type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="h-10 w-full rounded-lg border border-foreground/10 bg-surface px-2.5 text-sm text-foreground outline-none [color-scheme:dark] focus:border-sky-300/50" /></label>
+    <label className="mt-3 block"><span className="sr-only">{t('taskDueDate.dateLabel')}</span><DateInput autoFocus value={dueDate} onChange={setDueDate} className="h-10 w-full rounded-lg border border-foreground/10 bg-surface px-2.5 text-sm text-foreground outline-none [color-scheme:dark] focus:border-sky-300/50" /></label>
     {error && <p role="alert" className="mt-2 text-xs text-red-200">{error}</p>}
     <div className="mt-3 flex items-center justify-between"><button type="button" onClick={() => setDueDate('')} className="rounded-md px-2 py-1.5 text-xs text-foreground/45 hover:bg-foreground/5 hover:text-foreground">{t('taskDueDate.clear')}</button><div className="flex gap-1.5"><button type="button" onClick={onClose} className="rounded-md px-2.5 py-1.5 text-xs text-foreground/50 hover:bg-foreground/5">{t('common.cancel')}</button><button type="submit" disabled={isSaving} className="rounded-md bg-sky-400 px-3 py-1.5 text-xs font-semibold text-inverse hover:bg-sky-300 disabled:opacity-50">{isSaving ? t('common.saving') : t('common.save')}</button></div></div>
   </form>, document.body);

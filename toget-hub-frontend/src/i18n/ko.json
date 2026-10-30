@@ -40,6 +40,7 @@
     "assignee": "담당자",
     "status": "상태",
     "dueDate": "마감일",
+    "datePlaceholder": "연도-월-일",
     "title": "제목",
     "noStatus": "상태 없음",
     "submit": "등록",
@@ -304,6 +305,13 @@
     "descPlaceholder": "태스크의 배경과 완료 조건을 적어주세요",
     "createFailed": "태스크를 만들지 못했습니다.",
     "submit": "태스크 생성"
+  },
+  "dateInput": {
+    "calendar": "달력",
+    "prevMonth": "이전 달",
+    "nextMonth": "다음 달",
+    "today": "오늘",
+    "clear": "지우기"
   },
   "taskDueDate": {
     "title": "마감일 변경",

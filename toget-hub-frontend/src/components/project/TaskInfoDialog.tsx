@@ -3,6 +3,7 @@ import axios from 'axios';
 import axiosInstance from '@/api/axiosInstance';
 import type { LabelColor, ProjectLabel, ProjectMember, ProjectStatus, ProjectTask, TaskDetail } from '@/types/project';
 import { useTranslation } from 'react-i18next';
+import DateInput from '@/components/common/DateInput';
 import { statusLabel } from '@/i18n';
 
 const LABEL_COLORS: Array<{ value: LabelColor; hex: string }> = [
@@ -164,7 +165,7 @@ export default function TaskInfoDialog({ projectId, task, members, statuses, onC
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block"><span className="mb-1.5 block text-xs font-medium text-foreground/55">{t('common.assignee')}</span><select value={assigneeId} onChange={(event) => setAssigneeId(event.target.value)} className="h-11 w-full rounded-xl border border-foreground/10 bg-surface px-3 text-sm text-foreground outline-none focus:border-sky-300/40"><option className="bg-popover text-foreground" value="">{t('common.unassigned')}</option>{members.map((member) => <option className="bg-popover text-foreground" key={member.userId} value={member.userId}>{member.name}</option>)}</select></label>
             <label className="block"><span className="mb-1.5 block text-xs font-medium text-foreground/55">{t('common.status')}</span><select value={statusId} onChange={(event) => setStatusId(event.target.value)} className="h-11 w-full rounded-xl border border-foreground/10 bg-surface px-3 text-sm text-foreground outline-none focus:border-sky-300/40">{statuses.map((status) => <option className="bg-popover text-foreground" key={status.id} value={status.id}>{statusLabel(status.name)}</option>)}</select></label>
-            <label className="block sm:col-span-2"><span className="mb-1.5 block text-xs font-medium text-foreground/55">{t('common.dueDate')}</span><input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="h-11 w-full rounded-xl border border-foreground/10 bg-surface px-3 text-sm text-foreground outline-none focus:border-sky-300/40" /></label>
+            <label className="block sm:col-span-2"><span className="mb-1.5 block text-xs font-medium text-foreground/55">{t('common.dueDate')}</span><DateInput value={dueDate} onChange={setDueDate} className="h-11 w-full rounded-xl border border-foreground/10 bg-surface px-3 text-sm text-foreground outline-none focus:border-sky-300/40" /></label>
           </div>
           <div className="border-t border-foreground/10 pt-4">
             <div className="flex items-center justify-between gap-3"><p className="text-xs font-medium text-foreground/55">{t('task.labels')}</p><button type="button" onClick={() => setIsAddingLabel((current) => !current)} className="rounded-lg px-2 py-1 text-xs font-semibold text-sky-200 hover:bg-sky-300/10">{t('task.addLabel')}</button></div>
