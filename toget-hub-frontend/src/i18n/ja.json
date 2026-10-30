@@ -40,6 +40,7 @@
     "assignee": "担当者",
     "status": "ステータス",
     "dueDate": "締め切り",
+    "datePlaceholder": "年-月-日",
     "title": "タイトル",
     "noStatus": "ステータスなし",
     "submit": "投稿",
@@ -304,6 +305,13 @@
     "descPlaceholder": "タスクの背景と完了条件を書いてください",
     "createFailed": "タスクを作成できませんでした。",
     "submit": "タスクを作成"
+  },
+  "dateInput": {
+    "calendar": "カレンダー",
+    "prevMonth": "前の月",
+    "nextMonth": "次の月",
+    "today": "今日",
+    "clear": "クリア"
   },
   "taskDueDate": {
     "title": "締め切りを変更",
