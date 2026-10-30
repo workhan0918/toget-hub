@@ -67,6 +67,11 @@ export default function DateInput({ value, onChange, className = '', autoFocus =
     ];
   }, [viewMonth]);
 
+  // 마감일은 오늘 이전으로 고를 수 없다 ('YYYY-MM-DD'는 문자열 비교로 날짜 순서가 맞다)
+  const todayValue = toValue(today);
+  const isBeforeToday = (dateValue: string) => dateValue < todayValue;
+  const isCurrentMonthOrEarlier = viewMonth.getFullYear() * 12 + viewMonth.getMonth() <= today.getFullYear() * 12 + today.getMonth();
+
   // 키보드 이동 기준 날짜가 보고 있는 달에 없으면 1일에 포커스를 둔다
   const tabbableValue = toValue(isSameMonth(focusDate, viewMonth) ? focusDate : viewMonth);
 
@@ -88,6 +93,7 @@ export default function DateInput({ value, onChange, className = '', autoFocus =
   };
 
   const moveFocus = (next: Date) => {
+    if (isBeforeToday(toValue(next))) return;
     setFocusDate(next);
     if (!isSameMonth(next, viewMonth)) setViewMonth(new Date(next.getFullYear(), next.getMonth(), 1));
   };
@@ -172,7 +178,7 @@ export default function DateInput({ value, onChange, className = '', autoFocus =
           style={position}
         >
           <div className="flex items-center justify-between">
-            <button type="button" onClick={() => moveMonth(-1)} aria-label={t('dateInput.prevMonth')} className="rounded-lg px-2 py-1 text-foreground/60 hover:bg-foreground/10 hover:text-foreground">‹</button>
+            <button type="button" onClick={() => moveMonth(-1)} disabled={isCurrentMonthOrEarlier} aria-label={t('dateInput.prevMonth')} className="rounded-lg px-2 py-1 text-foreground/60 hover:bg-foreground/10 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent">‹</button>
             <p className="text-sm font-semibold">{formats.month.format(viewMonth)}</p>
             <button type="button" onClick={() => moveMonth(1)} aria-label={t('dateInput.nextMonth')} className="rounded-lg px-2 py-1 text-foreground/60 hover:bg-foreground/10 hover:text-foreground">›</button>
           </div>
@@ -184,17 +190,20 @@ export default function DateInput({ value, onChange, className = '', autoFocus =
               if (!day) return <span key={`blank-${index}`} />;
               const dayValue = toValue(day);
               const isSelected = dayValue === value;
-              const isToday = dayValue === toValue(today);
+              const isToday = dayValue === todayValue;
+              // disabled 대신 aria-disabled를 써서, 이미 지난 날짜로 저장된 값도 포커스·표시는 되게 둔다
+              const isPast = isBeforeToday(dayValue);
               return (
                 <button
                   key={dayValue}
                   type="button"
                   data-date={dayValue}
                   tabIndex={dayValue === tabbableValue ? 0 : -1}
-                  onClick={() => select(dayValue)}
+                  onClick={() => { if (!isPast) select(dayValue); }}
                   aria-label={formats.full.format(day)}
                   aria-pressed={isSelected}
-                  className={`h-8 rounded-lg text-sm outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 ${isSelected ? 'bg-sky-400 font-semibold text-inverse' : `hover:bg-foreground/10 ${isToday ? 'font-semibold text-sky-300' : ''}`}`}
+                  aria-disabled={isPast}
+                  className={`h-8 rounded-lg text-sm outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 ${isSelected ? 'bg-sky-400 font-semibold text-inverse' : isPast ? 'cursor-not-allowed text-foreground/25' : `hover:bg-foreground/10 ${isToday ? 'font-semibold text-sky-300' : ''}`}`}
                 >
                   {day.getDate()}
                 </button>
