@@ -3,6 +3,7 @@ import axios from 'axios';
 import axiosInstance from '@/api/axiosInstance';
 import type { ProjectMember, ProjectStatus, ProjectTask } from '@/types/project';
 import { useTranslation } from 'react-i18next';
+import DateInput from '@/components/common/DateInput';
 import { statusLabel } from '@/i18n';
 
 interface TaskCreatePanelProps {
@@ -58,7 +59,7 @@ export default function TaskCreatePanel({ projectId, statuses, members, onCreate
         <label className="lg:col-span-2"><span className="mb-1.5 block text-xs text-foreground/50">{t('common.title')}</span><input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={300} required className="h-11 w-full rounded-xl border border-foreground/10 bg-surface px-3 text-sm outline-none focus:ring-2 focus:ring-sky-300/60" placeholder={t('taskCreate.titlePlaceholder')} /></label>
         <label><span className="mb-1.5 block text-xs text-foreground/50">{t('common.assignee')}</span><select value={assigneeId} onChange={(event) => setAssigneeId(event.target.value)} className="h-11 w-full rounded-xl border border-foreground/10 bg-surface px-3 text-sm outline-none focus:ring-2 focus:ring-sky-300/60"><option value="">{t('common.unassigned')}</option>{members.map((member) => <option key={member.userId} value={member.userId}>{member.name}</option>)}</select></label>
         <label><span className="mb-1.5 block text-xs text-foreground/50">{t('common.status')}</span><select value={statusId} onChange={(event) => setStatusId(event.target.value)} className="h-11 w-full rounded-xl border border-foreground/10 bg-surface px-3 text-sm outline-none focus:ring-2 focus:ring-sky-300/60">{statuses.map((status) => <option key={status.id} value={status.id}>{statusLabel(status.name)}</option>)}</select></label>
-        <label><span className="mb-1.5 block text-xs text-foreground/50">{t('common.dueDate')}</span><input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="h-11 w-full rounded-xl border border-foreground/10 bg-surface px-3 text-sm outline-none focus:ring-2 focus:ring-sky-300/60" /></label>
+        <label><span className="mb-1.5 block text-xs text-foreground/50">{t('common.dueDate')}</span><DateInput value={dueDate} onChange={setDueDate} className="h-11 w-full rounded-xl border border-foreground/10 bg-surface px-3 text-sm outline-none focus:ring-2 focus:ring-sky-300/60" /></label>
         <label className="lg:col-span-2"><span className="mb-1.5 block text-xs text-foreground/50">{t('common.description')}</span><textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={4} className="w-full resize-none rounded-xl border border-foreground/10 bg-surface px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-sky-300/60" placeholder={t('taskCreate.descPlaceholder')} /></label>
       </div>
       {error && <p className="mt-3 text-sm text-red-300">{error}</p>}
